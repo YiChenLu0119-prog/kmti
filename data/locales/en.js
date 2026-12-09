@@ -314,7 +314,7 @@ export const PERSONALITIES_EN = {
     nemesisReason: "You're rallying the circle for laughs while the Spec Alchemist quietly retreats to weigh tamas.",
   },
   IFCP: {
-    name: "The Wood Tactician",
+    name: "The Grain Purist",
     rarity: "6.2% of Players",
     tagline: "Warm grain, crisp wooden clacks, silky finish — turning solo moments into refined tactile therapy.",
     summary: "Appreciates wood acoustics, fine grain, and serene solo rhythm as the ultimate everyday reset ritual.",
@@ -323,7 +323,7 @@ export const PERSONALITIES_EN = {
     social: "Refined desk-aesthetic connoisseur — every close-up wood-grain shot you share sparks a flood of 'ID on that ken?'",
     advice: "Try building a mini wood-acoustics collection across species — comparing their clack tones is pure therapy.",
     share:
-      "My KMTI Kendama Type: [IFCP · The Wood Tactician]! Solo I × Flow F × Chill C × Pro-Spec P. Fine grain, crisp clacks, ultimate tactile reset! #KMTI #Kendama",
+      "My KMTI Kendama Type: [IFCP · The Grain Purist]! Solo I × Flow F × Chill C × Pro-Spec P. Fine grain, crisp clacks, ultimate tactile reset! #KMTI #Kendama",
     tags: ["Wood Acoustics", "Tactile Therapy", "Desk Aesthetic"],
     signatureTrick: "Crisp Desk-Break Airplane & Clean Spike",
     signatureGear: "Warmly grained maple or spliced wood setup with pure tone",
@@ -366,7 +366,6 @@ export const MEME_IPS_EN = {
   JAM: { name: "Jam Cheerleader", quip: "Cheers loudest for every lace and hands setups to curious strangers fastest." },
   WOOD: { name: "Wood Tactician", quip: "Desk-side natural wood therapy — one crisp spike drops blood pressure by 10." },
   ZZZZ: { name: "Beanbag Zen", quip: "No rank stress, no drop FOMO — one string and wood is a whole universe." },
-  NONE: { name: "Cold-Hands Sniper", quip: "Never drills a trick list, yet casually cold-hands a miracle spike on try one!" },
   GLUE: { name: "Spike Medic", quip: "First thing on a freshie isn't a spike — it's supergluing the tip so it stays razor-sharp!" },
   DIY: { name: "Custom Modder", quip: "Stock setups are just raw canvas — neon 8-finger string, ceramic bearing, Franken-splice!" },
   DROP: { name: "Drop Sniper", quip: "Three alarms set, refreshing at 00:00 — sold out in 3 seconds, still beat the bots!" },

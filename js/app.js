@@ -61,7 +61,7 @@ const state = {
   activeResult: null, // { key, scores, matchPct, quizMode, questionCount, isSharedPreview, matchedIps, activeIpId, shadowInfo }
   openCharModalKey: null,
   openIpModalId: null,
-  galleryTab: "ips", // ips (23 illustrated characters) | types (16 pure four-letter codes)
+  galleryTab: "ips", // ips (22 illustrated characters) | types (16 pure four-letter codes)
   galleryFilter: "all",
   resultArtMode: "avatar", // avatar | scene
   galleryArtMode: "avatar", // avatar | scene
@@ -569,7 +569,7 @@ function renderHome() {
       .join("");
   }
 
-  // Interactive Sticker Marquee (all 23 illustrated kendama characters x2 for seamless loop)
+  // Interactive Sticker Marquee (all 22 illustrated kendama characters x2 for seamless loop)
   const loopIps = [...memeIps, ...memeIps];
   els.heroMarquee.innerHTML = loopIps
     .map((ip) => {
@@ -1278,7 +1278,7 @@ function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
   switchView("result", { updateHash: false, scrollTop });
 }
 
-/* ==================== GALLERY: 23 CHARACTERS & 16 FOUR-LETTER TYPES ==================== */
+/* ==================== GALLERY: 22 CHARACTERS & 16 FOUR-LETTER TYPES ==================== */
 function getFourLetterPoles(code, axes) {
   return AXIS_IDS.map((axisId, i) => {
     const ch = code[i];
@@ -1301,7 +1301,7 @@ function syncGalleryTabsUI() {
     const count = state.galleryTab === "ips" ? memeIps.length : personalityOrder.length;
     allChip.textContent = ui.filterAll.replace(/\(\d+\)/, `(${count})`);
   }
-  // Art mode switch applies only to the 23 illustrated characters tab (16 types are pure typographic)
+  // Art mode switch applies only to the 22 illustrated characters tab (16 types are pure typographic)
   els.galleryArtSwitch?.classList.toggle("hidden", state.galleryTab !== "ips");
 }
 
