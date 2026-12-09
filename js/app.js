@@ -15,6 +15,14 @@ const STORAGE_UNLOCKED = "kmti_unlocked_v1";
 const AXIS_IDS = ["style", "grind", "social", "gear"];
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
+function trackEvent(eventName, payload = {}) {
+  try {
+    if (typeof window !== "undefined" && window.umami && typeof window.umami.track === "function") {
+      window.umami.track(eventName, payload);
+    }
+  } catch (_) {}
+}
+
 const state = {
   lang: detectInitialLang(),
   view: "home", // home | quiz | revealing | result | gallery
@@ -262,11 +270,13 @@ function applyStaticTranslations() {
 
 function setLanguage(nextLang, { syncUrl = true, playSound = false } = {}) {
   if (!SUPPORTED_LANGS.includes(nextLang)) return;
-  const changed = nextLang !== state.lang;
+  const prevLang = state.lang;
+  const changed = nextLang !== prevLang;
   state.lang = nextLang;
   persistLang(nextLang);
   if (playSound && changed) {
     soundFX.playWoodClick(540);
+    trackEvent("lang_switch", { from: prevLang, to: nextLang });
   }
 
   applyStaticTranslations();
@@ -388,6 +398,7 @@ function renderHome() {
 /* ==================== QUIZ ENGINE ==================== */
 function startQuiz() {
   soundFX.playWoodClick(560);
+  trackEvent("quiz_start", { lang: state.lang });
   state.currentIndex = 0;
   state.answers = new Array(QUESTIONS.length).fill(null);
   state.optionOrders = QUESTIONS.map((q) => shuffleIndices(q.options.length));
@@ -512,6 +523,16 @@ function finishQuiz() {
   const { ui } = B();
   const result = evaluateAnswers();
   saveUnlock(result.key);
+  const p = PERSONALITIES[result.key];
+  if (p) {
+    trackEvent("quiz_complete", {
+      code: p.code,
+      key: p.key,
+      faction: p.faction,
+      matchPct: result.matchPct,
+      lang: state.lang,
+    });
+  }
 
   switchView("revealing", { updateHash: false });
   const titleEl = document.getElementById("reveal-status-title");
@@ -890,6 +911,10 @@ async function handleExportPoster() {
     soundFX.playWoodClick(620);
     await renderPosterIntoModal(state.resultArtMode);
     els.posterModal.classList.remove("hidden");
+    const p = PERSONALITIES[state.activeResult.key];
+    if (p) {
+      trackEvent("poster_export", { code: p.code, artMode: state.resultArtMode, lang: state.lang });
+    }
   } catch (err) {
     console.error(err);
     showToast(ui.toastPosterError);
@@ -957,6 +982,7 @@ function bindEvents() {
 
   els.navGallery.addEventListener("click", () => {
     soundFX.playWoodClick(500);
+    trackEvent("gallery_open", { source: "topbar", lang: state.lang });
     renderGallery();
     switchView("gallery");
   });
@@ -1043,6 +1069,7 @@ function bindEvents() {
     const { ui, personalities } = B();
     const p = personalities[state.activeResult.key];
     soundFX.playWoodClick(580);
+    trackEvent("share_copy", { code: p.code, lang: state.lang });
     copyText(p.share, ui.toastShareCopied);
   };
 
@@ -1056,6 +1083,7 @@ function bindEvents() {
     const p = personalities[state.activeResult.key];
     const url = `${window.location.origin}${buildUrl(`#r=${p.slug}`)}`;
     soundFX.playWoodClick(580);
+    trackEvent("link_copy", { code: p.code, lang: state.lang });
     copyText(url, ui.toastLinkCopied);
   });
 
