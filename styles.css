@@ -1137,6 +1137,17 @@ img {
   white-space: nowrap;
 }
 
+.quiz-adaptive-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fdeae5;
+  border: 1.4px solid var(--vermilion);
+  color: #b53016;
+  font-size: 0.72rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
 .scene-pill {
   display: inline-flex;
   align-items: center;
@@ -1648,6 +1659,263 @@ img {
   text-transform: uppercase;
 }
 
+/* KMTI 3.0: 4-Letter Live Decoder Strip */
+.result-letter-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.letter-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px 7px;
+  border-radius: 12px;
+  border: 1.8px solid var(--ink);
+  background: var(--bg-paper);
+  box-shadow: 2.5px 2.5px 0 var(--res-accent);
+  text-align: center;
+}
+
+.letter-chip-glyph {
+  font-family: var(--font-sans);
+  font-size: 1.18rem;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--res-accent-deep);
+}
+
+.letter-chip-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.letter-chip-pct {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+/* KMTI 3.0: Borderline Shadow Twin Banner */
+.result-shadow-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  border: 1.8px dashed var(--res-accent);
+  background: var(--res-accent-soft);
+  color: var(--res-accent-deep);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .result-shadow-banner:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--res-accent);
+  }
+}
+
+.shadow-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--res-accent);
+  color: #fcf8ee;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+
+/* KMTI 3.0: Viral "在剑玉圈，你可能是…" Meme IP Showcase */
+.meme-ip-section {
+  background: var(--bg-card);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 7px 7px 0 var(--ink);
+  padding: 24px 26px 26px;
+}
+
+.meme-ip-head {
+  margin-bottom: 16px;
+}
+
+.meme-ip-head h2 {
+  margin: 2px 0 4px;
+  font-family: var(--font-serif);
+  font-size: clamp(1.38rem, 2.5vw, 1.72rem);
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.meme-ip-sub {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+}
+
+.meme-ip-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.meme-ip-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 16px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--ink);
+  background: var(--bg-paper);
+  box-shadow: 4px 4px 0 rgba(29, 26, 22, 0.16);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .meme-ip-card:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+}
+
+.meme-ip-card.active {
+  background: var(--bg-card);
+  border-color: var(--ink);
+  box-shadow: 5px 5px 0 var(--res-accent);
+}
+
+.meme-ip-avatar-wrap {
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  border-radius: 18px;
+  border: 2px solid var(--ink);
+  background: var(--bg-avatar);
+  padding: 4px;
+  overflow: hidden;
+}
+
+.meme-ip-avatar-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.meme-ip-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.meme-ip-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.meme-ip-rank {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 900;
+  background: var(--ink);
+  color: #fcf8ee;
+}
+
+.meme-ip-rank.rank-2 {
+  background: var(--res-accent-soft);
+  color: var(--res-accent-deep);
+  border: 1px solid var(--res-border);
+}
+
+.meme-ip-pct {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.meme-ip-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.meme-ip-code {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #fcf8ee;
+}
+
+.meme-ip-name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.meme-ip-quip {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.meme-ip-foot {
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.meme-ip-star-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  border: 1.4px solid rgba(29, 26, 22, 0.22);
+  color: var(--ink-soft);
+  background: rgba(252, 248, 238, 0.7);
+}
+
+.meme-ip-card.active .meme-ip-star-pill {
+  border-color: var(--res-accent);
+  background: var(--res-accent);
+  color: #fcf8ee;
+}
+
 .result-tags {
   display: flex;
   flex-wrap: wrap;
@@ -2029,6 +2297,36 @@ img {
   font-size: 1.45rem;
   font-weight: 900;
   line-height: 1;
+}
+
+.gallery-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  background: var(--bg-paper);
+  max-width: 100%;
+}
+
+.gallery-tab-btn {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: var(--ink-muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.gallery-tab-btn.active {
+  background: var(--ink);
+  color: #fcf8ee;
 }
 
 .gallery-toolbar {
@@ -2907,6 +3205,87 @@ img {
     margin-bottom: 10px;
   }
 
+  .result-letter-bar {
+    gap: 6px;
+    margin-bottom: 11px;
+  }
+
+  .letter-chip {
+    padding: 6px 3px 5px;
+    border-radius: 10px;
+    border-width: 1.5px;
+    box-shadow: 2px 2px 0 var(--res-accent);
+  }
+
+  .letter-chip-glyph {
+    font-size: 1.02rem;
+  }
+
+  .letter-chip-meta {
+    font-size: 0.65rem;
+    gap: 2px;
+  }
+
+  .letter-chip-pct {
+    font-size: 0.63rem;
+  }
+
+  .result-shadow-banner {
+    padding: 8px 10px;
+    font-size: 0.76rem;
+    margin-bottom: 11px;
+    gap: 7px;
+  }
+
+  .shadow-badge {
+    font-size: 0.65rem;
+    padding: 2px 6px;
+  }
+
+  .meme-ip-section {
+    padding: 18px 14px 18px;
+    border-radius: 20px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+
+  .meme-ip-head {
+    margin-bottom: 12px;
+  }
+
+  .meme-ip-head h2 {
+    font-size: 1.28rem;
+  }
+
+  .meme-ip-sub {
+    font-size: 0.78rem;
+  }
+
+  .meme-ip-grid {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+
+  .meme-ip-card {
+    padding: 12px;
+    gap: 12px;
+    border-radius: 15px;
+  }
+
+  .meme-ip-avatar-wrap {
+    width: 78px;
+    height: 78px;
+    border-radius: 14px;
+  }
+
+  .meme-ip-name {
+    font-size: 1.04rem;
+  }
+
+  .meme-ip-quip {
+    font-size: 0.78rem;
+    line-height: 1.44;
+  }
+
   .result-tags {
     gap: 6px;
     margin-bottom: 12px;
@@ -3025,6 +3404,21 @@ img {
 
   .gallery-progress-box .btn {
     width: 100%;
+  }
+
+  .gallery-mode-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 3px;
+    margin-bottom: 11px;
+  }
+
+  .gallery-tab-btn {
+    padding: 7px 6px;
+    font-size: 0.76rem;
+    text-align: center;
   }
 
   .gallery-toolbar {

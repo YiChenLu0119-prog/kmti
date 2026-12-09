@@ -41,8 +41,17 @@ function wrapText(ctx, text, maxWidth, isEnglish = false) {
     return lines;
   }
 
-  // Mixed CJK + Latin tokenizer: keeps English words/numbers intact while wrapping CJK naturally
-  const tokens = String(text).match(/[A-Za-z0-9._+-]+|\s+|./gu) || [];
+  // Mixed CJK + Latin tokenizer: keeps English words/numbers intact and attaches closing punctuation (避头点)
+  const rawTokens = String(text).match(/[A-Za-z0-9._+-]+|\s+|./gu) || [];
+  const closingPunct = /^[。，、！？；：”’」』）】》.,!?;:)\]]$/;
+  const tokens = [];
+  for (const tok of rawTokens) {
+    if (tokens.length > 0 && closingPunct.test(tok)) {
+      tokens[tokens.length - 1] += tok;
+    } else {
+      tokens.push(tok);
+    }
+  }
   const lines = [];
   let line = "";
   for (const tok of tokens) {
@@ -62,6 +71,8 @@ export async function generatePosterDataUrl({
   personality,
   scores,
   matchPct,
+  matchedIps = [],
+  activeIp = null,
   artMode = "avatar",
   lang = "zh-CN",
 }) {
@@ -162,9 +173,9 @@ export async function generatePosterDataUrl({
   ctx.textAlign = "left";
 
   // Character Artwork Frame (Die-Cut Collectible Look)
-  const artSize = 540;
+  const artSize = 480;
   const artX = (W - artSize) / 2;
-  const artY = 270;
+  const artY = 266;
 
   // Offset shadow behind frame
   drawRoundedRect(ctx, artX + 12, artY + 12, artSize, artSize, 40);
@@ -178,7 +189,10 @@ export async function generatePosterDataUrl({
   ctx.strokeStyle = "#1D1A16";
   ctx.stroke();
 
-  const imgSrc = artMode === "scene" ? p.scene || p.image : p.avatar || p.image;
+  const imgSrc =
+    artMode === "scene"
+      ? activeIp?.scene || p.scene || p.image
+      : activeIp?.avatar || p.avatar || p.image;
   try {
     const img = await loadImage(imgSrc);
     ctx.save();
@@ -189,19 +203,19 @@ export async function generatePosterDataUrl({
   } catch (_) {}
 
   // Hanko Red/Faction Stamp on top-right corner of artwork
-  const stampX = artX + artSize - 66;
-  const stampY = artY + 66;
+  const stampX = artX + artSize - 62;
+  const stampY = artY + 62;
   ctx.save();
   ctx.translate(stampX, stampY);
   ctx.rotate(-0.14);
-  drawRoundedRect(ctx, -42, -42, 84, 84, 16);
+  drawRoundedRect(ctx, -40, -40, 80, 80, 16);
   ctx.fillStyle = "#FCF8EE";
   ctx.fill();
   ctx.lineWidth = 4;
   ctx.strokeStyle = "#D94426";
   ctx.stroke();
   ctx.fillStyle = "#D94426";
-  ctx.font = isEn ? `900 28px ${sansFont}` : `900 44px ${serifFont}`;
+  ctx.font = isEn ? `900 26px ${sansFont}` : `900 42px ${serifFont}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(faction.seal, 0, isEn ? 1 : 3);
@@ -210,10 +224,10 @@ export async function generatePosterDataUrl({
 
   // Code Pill overlapping bottom-center of portrait
   const pillW = 240;
-  const pillH = 62;
+  const pillH = 60;
   const pillX = (W - pillW) / 2;
-  const pillY = artY + artSize - 31;
-  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 31);
+  const pillY = artY + artSize - 30;
+  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 30);
   ctx.fillStyle = "#1D1A16";
   ctx.fill();
   ctx.lineWidth = 4;
@@ -227,94 +241,133 @@ export async function generatePosterDataUrl({
 
   // Big Name & Subtitle (auto-scales gracefully for long English titles)
   ctx.fillStyle = "#1D1A16";
-  let titleSize = isEn ? 64 : 74;
+  let titleSize = isEn ? 58 : 70;
   ctx.font = `900 ${titleSize}px ${serifFont}`;
-  while (titleSize > 44 && ctx.measureText(p.name).width > W - 180) {
+  while (titleSize > 42 && ctx.measureText(p.name).width > W - 180) {
     titleSize -= 4;
     ctx.font = `900 ${titleSize}px ${serifFont}`;
   }
-  ctx.fillText(p.name, W / 2, 916);
+  ctx.fillText(p.name, W / 2, 836);
 
   ctx.fillStyle = faction.accent;
-  ctx.font = `700 ${isEn ? 22 : 24}px ${sansFont}`;
-  ctx.fillText(p.english, W / 2, 968);
+  ctx.font = `700 ${isEn ? 21 : 23}px ${sansFont}`;
+  ctx.fillText(p.english, W / 2, 886);
 
-  // Tags Row (adaptive width so English tags never clip)
-  const tags = p.tags || [];
-  let tagFontSize = isEn ? 21 : 24;
-  const tagGap = 14;
-  let tagPad = isEn ? 32 : 42;
-  let tagWidths = [];
-  let totalTagW = 0;
+  // 4-Letter Live Decoder Strip (4 pills side-by-side)
+  const axisList = ["social", "trick", "grind", "gear"];
+  const chipGap = 14;
+  const chipTotalW = W - 168;
+  const chipW = (chipTotalW - chipGap * 3) / 4;
+  const chipY = 914;
+  const chipH = 78;
+  axisList.forEach((axisId, i) => {
+    const axis = axes[axisId];
+    const pctRight = Math.max(4, Math.min(96, Math.round(scores[axisId] ?? 50)));
+    const pctLeft = 100 - pctRight;
+    const leftWins = pctLeft >= pctRight;
+    const letter = leftWins ? axis.leftLabel : axis.rightLabel;
+    const shortName = leftWins ? axis.leftShort || axis.leftName : axis.rightShort || axis.rightName;
+    const domPct = leftWins ? pctLeft : pctRight;
+    const cx = 84 + i * (chipW + chipGap);
 
-  while (tagFontSize >= 17) {
-    ctx.font = `700 ${tagFontSize}px ${sansFont}`;
-    tagWidths = tags.map((t) => ctx.measureText(`# ${t}`).width + tagPad);
-    totalTagW = tagWidths.reduce((a, b) => a + b, 0) + tagGap * Math.max(0, tags.length - 1);
-    if (totalTagW <= W - 168) break;
-    tagFontSize -= 2;
-    tagPad = Math.max(24, tagPad - 4);
-  }
-
-  let tx = (W - totalTagW) / 2;
-  const ty = 1002;
-  tags.forEach((t, i) => {
-    const tw = tagWidths[i];
-    drawRoundedRect(ctx, tx, ty, tw, 44, 22);
-    ctx.fillStyle = faction.accentSoft;
+    drawRoundedRect(ctx, cx + 3, chipY + 3, chipW, chipH, 16);
+    ctx.fillStyle = faction.accent;
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = faction.border;
+
+    drawRoundedRect(ctx, cx, chipY, chipW, chipH, 16);
+    ctx.fillStyle = "#F5EFE1";
+    ctx.fill();
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = "#1D1A16";
     ctx.stroke();
-    ctx.fillStyle = faction.accentDeep;
+
     ctx.textAlign = "center";
-    ctx.fillText(`# ${t}`, tx + tw / 2, ty + 23);
-    tx += tw + tagGap;
+    ctx.fillStyle = faction.accentDeep;
+    ctx.font = `900 30px ${sansFont}`;
+    ctx.fillText(letter, cx + chipW / 2, chipY + 28);
+
+    ctx.fillStyle = "#1D1A16";
+    ctx.font = `700 ${isEn ? 17 : 20}px ${sansFont}`;
+    ctx.fillText(`${shortName} ${domPct}%`, cx + chipW / 2, chipY + 58, chipW - 14);
   });
 
   ctx.textAlign = "left";
 
-  // Signature Verdict Quote Box
-  const quoteY = 1070;
-  const quoteW = W - 168;
-  ctx.font = isEn ? `700 25px ${sansFont}` : `600 29px ${serifFont}`;
-  const quoteLines = wrapText(ctx, ui.quoteWrap(p.tagline), quoteW - 64, isEn).slice(0, 3);
-  const quoteLineH = isEn ? 38 : 42;
-  const quoteH = 44 + quoteLines.length * quoteLineH;
+  // Viral Layer 2 Banner: "在剑玉圈你可能是：..."
+  const ipBannerY = 1014;
+  const ipBannerW = W - 168;
+  const ipNamesStr =
+    matchedIps && matchedIps.length > 0
+      ? matchedIps
+          .slice(0, 2)
+          .map((ip) => `${ip.code} ${ip.name}`)
+          .join("  ×  ")
+      : "";
+  let nextBlockY = ipBannerY;
+  if (ipNamesStr) {
+    const ipBannerH = 92;
+    drawRoundedRect(ctx, 84, ipBannerY, ipBannerW, ipBannerH, 22);
+    ctx.fillStyle = faction.accentSoft;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = faction.accent;
+    ctx.stroke();
 
-  drawRoundedRect(ctx, 84, quoteY, quoteW, quoteH, 24);
+    ctx.textAlign = "center";
+    ctx.fillStyle = faction.accentDeep;
+    ctx.font = `800 ${isEn ? 19 : 21}px ${sansFont}`;
+    ctx.fillText(ui.posterMemePrefix, W / 2, ipBannerY + 29);
+
+    ctx.fillStyle = "#1D1A16";
+    ctx.font = `900 ${isEn ? 26 : 31}px ${serifFont}`;
+    ctx.fillText(ipNamesStr, W / 2, ipBannerY + 66, ipBannerW - 44);
+    ctx.textAlign = "left";
+    nextBlockY = ipBannerY + ipBannerH + 20;
+  }
+
+  // Signature Verdict Quote Box (uses active IP quip if switched, else archetype tagline)
+  const quoteY = nextBlockY;
+  const quoteW = W - 168;
+  const quoteText = activeIp?.quip && matchedIps[0] && activeIp.id !== matchedIps[0].id
+    ? activeIp.quip
+    : p.tagline;
+  ctx.font = isEn ? `700 24px ${sansFont}` : `600 27px ${serifFont}`;
+  const quoteLines = wrapText(ctx, ui.quoteWrap(quoteText), quoteW - 64, isEn).slice(0, 2);
+  const quoteLineH = isEn ? 35 : 38;
+  const quoteH = 38 + quoteLines.length * quoteLineH;
+
+  drawRoundedRect(ctx, 84, quoteY, quoteW, quoteH, 22);
   ctx.fillStyle = "#F5EFE1";
   ctx.fill();
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2.4;
   ctx.strokeStyle = "rgba(29, 26, 22, 0.16)";
   ctx.stroke();
 
   // Left vertical bar
-  drawRoundedRect(ctx, 100, quoteY + 18, 8, quoteH - 36, 4);
+  drawRoundedRect(ctx, 100, quoteY + 16, 8, quoteH - 32, 4);
   ctx.fillStyle = faction.accent;
   ctx.fill();
 
   ctx.fillStyle = "#1D1A16";
   quoteLines.forEach((line, idx) => {
-    ctx.fillText(line, 128, quoteY + 42 + idx * quoteLineH);
+    ctx.fillText(line, 128, quoteY + 37 + idx * quoteLineH);
   });
 
   // 4-Axis Bars Section
-  const barsStartY = quoteY + quoteH + 34;
+  const barsStartY = quoteY + quoteH + 30;
   ctx.fillStyle = "#6B6155";
-  ctx.font = `700 22px ${sansFont}`;
+  ctx.font = `700 21px ${sansFont}`;
   ctx.fillText(ui.posterSpectrumHeading, 84, barsStartY);
 
-  const axisList = ["style", "grind", "social", "gear"];
   axisList.forEach((axisId, i) => {
     const axis = axes[axisId];
     const pctRight = Math.max(8, Math.min(92, Math.round(scores[axisId] ?? 50)));
     const pctLeft = 100 - pctRight;
     const isLeftDominant = pctLeft >= pctRight;
-    const y = barsStartY + 46 + i * 68;
+    const y = barsStartY + 42 + i * 64;
 
     // Labels
-    ctx.font = `700 ${isEn ? 21 : 24}px ${sansFont}`;
+    ctx.font = `700 ${isEn ? 21 : 23}px ${sansFont}`;
     ctx.fillStyle = isLeftDominant ? "#1D1A16" : "#8A8073";
     ctx.textAlign = "left";
     ctx.fillText(`${axis.leftLabel} · ${axis.leftName} ${pctLeft}%`, 84, y);
@@ -325,18 +378,18 @@ export async function generatePosterDataUrl({
 
     // Track
     const trackX = 84;
-    const trackY = y + 19;
+    const trackY = y + 18;
     const trackW = W - 168;
-    const trackH = 18;
-    drawRoundedRect(ctx, trackX, trackY, trackW, trackH, 9);
+    const trackH = 16;
+    drawRoundedRect(ctx, trackX, trackY, trackW, trackH, 8);
     ctx.fillStyle = "#E8DFCD";
     ctx.fill();
 
-    // Fill from center or left
+    // Fill from center
     const markerX = trackX + (trackW * pctRight) / 100;
     const fillStart = Math.min(trackX + trackW / 2, markerX);
     const fillWidth = Math.max(12, Math.abs(markerX - (trackX + trackW / 2)));
-    drawRoundedRect(ctx, fillStart, trackY, fillWidth, trackH, 9);
+    drawRoundedRect(ctx, fillStart, trackY, fillWidth, trackH, 8);
     ctx.fillStyle = faction.accent;
     ctx.fill();
 
@@ -346,7 +399,7 @@ export async function generatePosterDataUrl({
 
     // Wooden bead marker
     ctx.beginPath();
-    ctx.arc(markerX, trackY + trackH / 2, 13, 0, Math.PI * 2);
+    ctx.arc(markerX, trackY + trackH / 2, 12, 0, Math.PI * 2);
     ctx.fillStyle = "#FCF8EE";
     ctx.fill();
     ctx.lineWidth = 4;
@@ -356,8 +409,8 @@ export async function generatePosterDataUrl({
 
   ctx.textAlign = "left";
 
-  // Bottom Prescription Strip (Signature Trick + Gear) — anchored safely above footer
-  const rxY = Math.min(barsStartY + 332, H - 266);
+  // Bottom Prescription Strip (Signature Moment + Gear) — anchored safely above footer
+  const rxY = Math.min(barsStartY + 312, H - 266);
   drawRoundedRect(ctx, 84, rxY, W - 168, 118, 22);
   ctx.fillStyle = faction.accentSoft;
   ctx.fill();

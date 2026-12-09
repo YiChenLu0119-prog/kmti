@@ -7,9 +7,9 @@
     <meta
       id="meta-description"
       name="description"
-      content="KMTI 剑玉型人格测试 2.0 — 全新 MBTI 单问题 7 档程度量表，支持 18 题轻量速测与 36 题完整精准版，16 种原创剑玉人格双形态插画、八维雷达解析与一键小红书高清海报生成。"
+      content="KMTI 3.0 剑玉型人格测试 — 8字母正交四维体系（E/I · T/F · G/C · P/B），支持 18 题轻量速测与 36 题完整精准量表，16 种正面剑玉人格 +「你可能是」有梗剑玉 IP 匹配与一键 9:16 鉴定海报。"
     />
-    <title>KMTI · 剑玉型人格测试 | 测测你在剑玉圈是什么品种</title>
+    <title>KMTI 3.0 · 剑玉型人格测试 | 8字母真·剑玉圈 MBTI</title>
     <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -86,14 +86,14 @@
         <header class="hero-card">
           <div class="hero-seal" aria-hidden="true">
             <span data-i18n="heroSealTop">剑玉</span>
-            <strong data-i18n="heroSealBottom">16型</strong>
+            <strong data-i18n="heroSealBottom">8字母</strong>
           </div>
 
           <div class="hero-grid">
             <div class="hero-copy">
               <div class="eyebrow-row">
-                <span class="eyebrow-badge">KMTI · KENDAMA TYPE INDICATOR</span>
-                <span class="eyebrow-note" data-i18n="heroEyebrowNote">啃大嘛er 精神状态自检</span>
+                <span class="eyebrow-badge">KMTI 3.0 · KENDAMA TYPE INDICATOR</span>
+                <span class="eyebrow-note" data-i18n="heroEyebrowNote">8 字母真·剑玉圈 MBTI</span>
               </div>
 
               <h1 class="hero-title" data-i18n-html="heroTitleHTML">
@@ -101,29 +101,28 @@
               </h1>
 
               <p class="hero-lead" data-i18n-html="heroLeadHTML">
-                测测你作为 Kendamaer 到底是什么品种。
-                <strong>别选幻想中招招 First Try 的你</strong>，选你连摔十把、球线打结后的真实嘴脸。
+                通过 <strong>E/I（团练/独修）· T/F（技术/风格）· G/C（进击/松弛）· P/B（好剑/不挑）</strong> 四维精准定型，再匹配最戳你的有梗剑玉 IP！
               </p>
 
               <div class="hero-facts">
                 <div class="fact-chip">
                   <span class="fact-num">18/36</span>
-                  <span class="fact-text" data-i18n="fact1Text">双模式 MBTI 程度量表</span>
+                  <span class="fact-text" data-i18n="fact1Text">双模式 7 档程度量表</span>
                 </div>
                 <div class="fact-chip">
-                  <span class="fact-num">16×2</span>
-                  <span class="fact-text" data-i18n="fact2Text">双形态 MBTI 原创插画</span>
+                  <span class="fact-num" data-i18n="fact2Num">8字母</span>
+                  <span class="fact-text" data-i18n="fact2Text">8 字母精准定型 + 梗 IP</span>
                 </div>
                 <div class="fact-chip">
                   <span class="fact-num">9:16</span>
-                  <span class="fact-text" data-i18n="fact3Text">一键小红书海报</span>
+                  <span class="fact-text" data-i18n="fact3Text">一键 9:16 鉴定海报</span>
                 </div>
               </div>
 
               <div class="hero-disclaimer">
-                <span class="disclaimer-tag" data-i18n="disclaimerTag">免责声明</span>
+                <span class="disclaimer-tag" data-i18n="disclaimerTag">3.0 革新</span>
                 <p data-i18n="disclaimerText">
-                  零科学依据，纯属啃大嘛er 精神状态自检。
+                  告别硬选与手残刻板印象：精准四字母诊断 + 动态匹配 1–2 个高梗剑玉 IP。
                 </p>
               </div>
 
@@ -170,10 +169,10 @@
                   class="hero-banner-img"
                 />
                 <div class="poster-floating-tags" id="hero-floating-tags" aria-hidden="true">
-                  <span class="float-tag tag-plum">LUNA · 漆面玄学家</span>
-                  <span class="float-tag tag-teal">BIRD · 平衡招大师</span>
-                  <span class="float-tag tag-amber">CLIP · 最后亿遍怪</span>
-                  <span class="float-tag tag-jade">WOOD · 摸鱼盘木人</span>
+                  <span class="float-tag tag-plum">ITGP · 深夜实验室</span>
+                  <span class="float-tag tag-teal">EFGP · 镜头风格师</span>
+                  <span class="float-tag tag-amber">ETCP · 聚会高光手</span>
+                  <span class="float-tag tag-jade">EFCP · 剑玉生活家</span>
                 </div>
               </div>
             </div>
@@ -237,7 +236,8 @@
             <div class="question-head">
               <div class="question-head-left">
                 <span class="scene-pill" id="question-scene">场景 01 · 招式本命</span>
-                <span class="quiz-mode-tag" id="quiz-mode-tag">精准 36 题</span>
+                <span class="quiz-mode-tag" id="quiz-mode-tag">动态精准 36 题</span>
+                <span class="quiz-adaptive-pill hidden" id="quiz-adaptive-pill">动态追问中</span>
               </div>
               <span class="kbd-hint" data-i18n="quizKbdHint">快捷键 1-7</span>
             </div>
@@ -295,9 +295,15 @@
 
               <!-- Verdict Copy -->
               <div class="result-info-col">
-                <p class="result-kicker" data-i18n="resultKicker">你的本命剑玉人格是</p>
+                <p class="result-kicker" data-i18n="resultKicker">你的 4 字母剑玉人格是</p>
                 <h1 class="result-name" id="result-name"></h1>
                 <p class="result-english" id="result-english"></p>
+
+                <!-- 4-Letter Live Decoder Strip -->
+                <div class="result-letter-bar" id="result-letter-bar"></div>
+
+                <!-- Borderline Shadow Twin (shown when weakest axis is near 50%) -->
+                <button class="result-shadow-banner hidden" id="result-shadow-banner" type="button"></button>
 
                 <div class="result-tags" id="result-tags"></div>
 
@@ -306,7 +312,7 @@
 
                 <div class="prescription-box">
                   <div class="rx-row">
-                    <span class="rx-label" data-i18n="rxTrickLabel">本命招式</span>
+                    <span class="rx-label" data-i18n="rxTrickLabel">代表时刻</span>
                     <span class="rx-value" id="result-trick"></span>
                   </div>
                   <div class="rx-row">
@@ -336,6 +342,20 @@
               </button>
             </div>
           </article>
+
+          <!-- Viral Layer 2: "在剑玉圈，你可能是…" Dynamic 2-IP Match Showcase -->
+          <section class="meme-ip-section" id="result-meme-ip-section">
+            <div class="meme-ip-head">
+              <div>
+                <p class="eyebrow" data-i18n="memeIpEyebrow">KENDAMA MEME IP MATCH</p>
+                <h2 data-i18n="memeIpHeading">在剑玉圈，你可能是…</h2>
+                <p class="meme-ip-sub" data-i18n="memeIpSub">
+                  根据你的四维精确百分比，动态为你匹配 2 个最有梗的剑玉圈 IP 化身 · 点选可切换海报主角
+                </p>
+              </div>
+            </div>
+            <div class="meme-ip-grid" id="result-meme-ip-grid"></div>
+          </section>
 
           <!-- Radar + 4-Axis Spectrum Panel -->
           <section class="analytics-grid">
@@ -421,13 +441,22 @@
             </div>
           </div>
 
+          <div class="gallery-mode-tabs" id="gallery-mode-tabs" role="tablist" aria-label="图鉴分类切换">
+            <button class="gallery-tab-btn active" data-gallery-tab="types" role="tab" aria-selected="true" data-i18n="galleryTabTypes" type="button">
+              16 型四字母人格
+            </button>
+            <button class="gallery-tab-btn" data-gallery-tab="ips" role="tab" aria-selected="false" data-i18n="galleryTabIps" type="button">
+              23 个高梗剑玉 IP
+            </button>
+          </div>
+
           <div class="gallery-toolbar">
             <div class="filter-bar" id="gallery-filters">
               <button class="filter-chip active" data-faction="all" data-i18n="filterAll" type="button">全部 (16)</button>
-              <button class="filter-chip" data-faction="plum" data-i18n="filterPlum" type="button">「玄」紫人 · 玄学钻研</button>
-              <button class="filter-chip" data-faction="teal" data-i18n="filterTeal" type="button">「稳」蓝人 · 宗师守序</button>
-              <button class="filter-chip" data-faction="amber" data-i18n="filterAmber" type="button">「花」黄人 · 街头花活</button>
-              <button class="filter-chip" data-faction="jade" data-i18n="filterJade" type="button">「佛」绿人 · 随缘养生</button>
+              <button class="filter-chip" data-faction="plum" data-i18n="filterPlum" type="button">「破」TG 紫 · 技术×进击</button>
+              <button class="filter-chip" data-faction="teal" data-i18n="filterTeal" type="button">「韵」FG 蓝 · 风格×进击</button>
+              <button class="filter-chip" data-faction="amber" data-i18n="filterAmber" type="button">「炸」TC 黄 · 技术×松弛</button>
+              <button class="filter-chip" data-faction="jade" data-i18n="filterJade" type="button">「悦」FC 绿 · 风格×松弛</button>
             </div>
             <div class="art-mode-switch" id="gallery-art-switch" role="group" aria-label="切换图鉴展示模式">
               <button class="art-mode-btn active" data-art-mode="avatar" data-i18n="artModeAvatarShort" type="button">简洁小人</button>

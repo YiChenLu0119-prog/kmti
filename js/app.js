@@ -1,7 +1,18 @@
 /* KMTI 剑玉型人格测试 — 主交互引擎（支持 简体中文 / 繁體中文 / English） */
 
-import { PERSONALITIES, PERSONALITY_ORDER } from "../data/personalities.js";
-import { LIKERT_VALUES, QUESTIONS, QUIZ_MODES, getQuestionsForMode } from "../data/questions.js";
+import {
+  LEGACY_SLUG_MAP,
+  MEME_IPS,
+  PERSONALITIES,
+  PERSONALITY_ORDER,
+} from "../data/personalities.js";
+import {
+  LIKERT_VALUES,
+  QUESTIONS,
+  QUIZ_MODES,
+  buildInitialSeedIds,
+  pickNextAdaptiveQuestionId,
+} from "../data/questions.js";
 import {
   SUPPORTED_LANGS,
   detectInitialLang,
@@ -11,8 +22,10 @@ import {
 import { soundFX } from "./sound.js";
 import { generatePosterDataUrl } from "./poster.js";
 
-const STORAGE_UNLOCKED = "kmti_unlocked_v1";
-const AXIS_IDS = ["style", "grind", "social", "gear"];
+const STORAGE_UNLOCKED = "kmti_unlocked_v3";
+const AXIS_IDS = ["social", "trick", "grind", "gear"];
+const AXIS_LEFT_LETTER = { social: "E", trick: "T", grind: "G", gear: "P" };
+const AXIS_RIGHT_LETTER = { social: "I", trick: "F", grind: "C", gear: "B" };
 const LIKERT_SIZES = [3, 2, 1, 0, 1, 2, 3];
 const LIKERT_SIDES = [
   "side-agree",
@@ -43,9 +56,12 @@ const state = {
   view: "home", // home | quiz | revealing | result | gallery
   quizMode: "full", // quick (18) | full (36)
   currentIndex: 0,
-  answers: [], // array of Likert values (+3.. -3) aligned with active mode questions
-  activeResult: null, // { key, scores, matchPct, quizMode, questionCount, isSharedPreview }
+  quizQuestionIds: [], // dynamically adapted sequence of question IDs for current run
+  answersById: {}, // { [questionId]: likertValue (+3..-3) }
+  activeResult: null, // { key, scores, matchPct, quizMode, questionCount, isSharedPreview, matchedIps, activeIpId, shadowInfo }
   openCharModalKey: null,
+  openIpModalId: null,
+  galleryTab: "types", // types (16) | ips (23)
   galleryFilter: "all",
   resultArtMode: "avatar", // avatar | scene
   galleryArtMode: "avatar", // avatar | scene
@@ -104,6 +120,7 @@ const els = {
   quizStepNum: document.getElementById("quiz-step-num"),
   quizStepTotal: document.getElementById("quiz-step-total"),
   quizModeTag: document.getElementById("quiz-mode-tag"),
+  quizAdaptivePill: document.getElementById("quiz-adaptive-pill"),
   quizProgressFill: document.getElementById("quiz-progress-fill"),
   quizProgressTama: document.getElementById("quiz-progress-tama"),
   quizQuip: document.getElementById("quiz-quip"),
@@ -126,6 +143,10 @@ const els = {
   resultMatch: document.getElementById("result-match"),
   resultName: document.getElementById("result-name"),
   resultEnglish: document.getElementById("result-english"),
+  resultLetterBar: document.getElementById("result-letter-bar"),
+  resultShadowBanner: document.getElementById("result-shadow-banner"),
+  resultMemeIpSection: document.getElementById("result-meme-ip-section"),
+  resultMemeIpGrid: document.getElementById("result-meme-ip-grid"),
   resultTags: document.getElementById("result-tags"),
   resultTagline: document.getElementById("result-tagline"),
   resultSummary: document.getElementById("result-summary"),
@@ -150,6 +171,7 @@ const els = {
   // Gallery
   galleryUnlockText: document.getElementById("gallery-unlock-text"),
   btnGalleryStart: document.getElementById("btn-gallery-start"),
+  galleryModeTabs: document.getElementById("gallery-mode-tabs"),
   galleryFilters: document.getElementById("gallery-filters"),
   galleryArtSwitch: document.getElementById("gallery-art-switch"),
   galleryGrid: document.getElementById("gallery-grid"),
@@ -321,11 +343,92 @@ async function copyText(text, successMsg) {
 }
 
 function computeAxisMaxAbs(activeQuestions) {
-  const maxAbs = { style: 0, grind: 0, social: 0, gear: 0 };
+  const maxAbs = { social: 0, trick: 0, grind: 0, gear: 0 };
   for (const q of activeQuestions) {
     maxAbs[q.axis] += 3 * (q.weight || 1);
   }
   return maxAbs;
+}
+
+function getQuizTargetCount() {
+  return (QUIZ_MODES[state.quizMode] || QUIZ_MODES.full).count;
+}
+
+function getCurrentQuestion(localizedList = B().questions) {
+  const qid = state.quizQuestionIds[state.currentIndex];
+  if (qid == null) return null;
+  return localizedList.find((q) => q.id === qid) || null;
+}
+
+function matchMemeIps(scores, ipPool = MEME_IPS, ipAffinity = {}) {
+  const ranked = ipPool.map((ip) => {
+    const s = scores.social ?? 50;
+    const t = scores.trick ?? 50;
+    const g = scores.grind ?? 50;
+    const p = scores.gear ?? 50;
+    const dSocial = s - ip.vec.social;
+    const dTrick = t - ip.vec.trick;
+    const dGrind = g - ip.vec.grind;
+    const dGear = p - ip.vec.gear;
+    const rawDist = Math.sqrt(
+      dSocial * dSocial + dTrick * dTrick + dGrind * dGrind + dGear * dGear
+    );
+    // Reward quadrant-side agreement on #1 so borderline players still anchor to their 4-letter hero IP
+    let signPenalty = 0;
+    const pairs = [
+      [s, ip.vec.social],
+      [t, ip.vec.trick],
+      [g, ip.vec.grind],
+      [p, ip.vec.gear],
+    ];
+    for (const [uVal, ipVal] of pairs) {
+      if ((uVal < 50 && ipVal >= 50) || (uVal >= 50 && ipVal < 50)) {
+        signPenalty += 18 + Math.abs(uVal - 50) * 0.4;
+      }
+    }
+    // Direct habit boost from specific high-flavor quiz answers (ipHints)
+    const affinityBoost = Math.min(34, (ipAffinity[ip.id] || 0) * 6.5);
+    const primaryScore = rawDist + signPenalty + (ip.secondaryBias || 0) - affinityBoost * 0.72;
+    const secondaryScore = rawDist + (ip.secondaryBias || 0) * 0.5 - affinityBoost * 1.15;
+    const effDist = Math.max(4, rawDist - affinityBoost * 0.55);
+    const simPct = Math.max(76, Math.min(98, Math.round(99 - effDist * 0.3)));
+    return { ip, rawDist, primaryScore, secondaryScore, simPct };
+  });
+
+  // Pick #1 by quadrant-anchored + habit-enhanced score, then pick #2 distinct (strongly spotlighting confessed habits!)
+  const sortedPrimary = [...ranked].sort((a, b) => a.primaryScore - b.primaryScore);
+  const first = sortedPrimary[0];
+  const sortedSecond = [...ranked]
+    .filter((item) => item.ip.id !== first.ip.id && item.ip.avatar !== first.ip.avatar)
+    .sort((a, b) => a.secondaryScore - b.secondaryScore);
+  const second = sortedSecond[0] || sortedPrimary[1];
+
+  const firstPct = Math.max(85, first.simPct);
+  return [first, second].filter(Boolean).map((entry, idx) => ({
+    id: entry.ip.id,
+    simPct: idx === 0 ? firstPct : Math.min(entry.simPct, firstPct - 3),
+  }));
+}
+
+function computeShadowInfo(key, scores) {
+  let weakestAxis = null;
+  let minMargin = Infinity;
+  for (const axis of AXIS_IDS) {
+    const margin = Math.abs((scores[axis] ?? 50) - 50);
+    if (margin < minMargin) {
+      minMargin = margin;
+      weakestAxis = axis;
+    }
+  }
+  if (!weakestAxis || minMargin > 12) return null;
+  const axisIdx = AXIS_IDS.indexOf(weakestAxis);
+  const flippedChar =
+    key[axisIdx] === AXIS_LEFT_LETTER[weakestAxis]
+      ? AXIS_RIGHT_LETTER[weakestAxis]
+      : AXIS_LEFT_LETTER[weakestAxis];
+  const shadowKey = key.slice(0, axisIdx) + flippedChar + key.slice(axisIdx + 1);
+  if (!PERSONALITIES[shadowKey]) return null;
+  return { axis: weakestAxis, key: shadowKey, margin: minMargin };
 }
 
 function getActiveQuestions(localizedList = B().questions) {
@@ -412,6 +515,8 @@ function setLanguage(nextLang, { syncUrl = true, playSound = false } = {}) {
 
   if (state.openCharModalKey && !els.charModal.classList.contains("hidden")) {
     openCharModal(state.openCharModalKey, { silent: true });
+  } else if (state.openIpModalId && !els.charModal.classList.contains("hidden")) {
+    openIpModal(state.openIpModalId, { silent: true });
   }
 
   if (!els.posterModal.classList.contains("hidden") && state.activeResult) {
@@ -450,10 +555,10 @@ function renderHome() {
   // Floating 4-faction sample tags under hero banner
   if (els.heroFloatingTags) {
     const sampleKeys = [
-      { key: "WJYK", cls: "tag-plum" },
-      { key: "WJYC", cls: "tag-teal" },
-      { key: "HJYK", cls: "tag-amber" },
-      { key: "WFZK", cls: "tag-jade" },
+      { key: "ITGP", cls: "tag-plum" },
+      { key: "EFGP", cls: "tag-teal" },
+      { key: "ETCP", cls: "tag-amber" },
+      { key: "EFCP", cls: "tag-jade" },
     ];
     els.heroFloatingTags.innerHTML = sampleKeys
       .map(({ key, cls }) => {
@@ -515,21 +620,22 @@ function renderHome() {
     .join("");
 }
 
-/* ==================== QUIZ ENGINE (7-POINT MBTI LIKERT SCALE) ==================== */
+/* ==================== QUIZ ENGINE (DYNAMIC ADAPTIVE 7-POINT MBTI SCALE) ==================== */
 function startQuiz(overrideMode) {
   if (overrideMode === "quick" || overrideMode === "full") {
     state.quizMode = overrideMode;
     syncModePickerUI();
   }
-  const activeQuestions = getQuestionsForMode(state.quizMode, QUESTIONS);
+  const totalCount = getQuizTargetCount();
   soundFX.playWoodClick(560);
   trackEvent("quiz_start", {
     lang: state.lang,
     mode: state.quizMode,
-    questionCount: activeQuestions.length,
+    questionCount: totalCount,
   });
   state.currentIndex = 0;
-  state.answers = new Array(activeQuestions.length).fill(null);
+  state.quizQuestionIds = buildInitialSeedIds(state.quizMode, QUESTIONS);
+  state.answersById = {};
   state.advancing = false;
   switchView("quiz", { updateHash: false });
   renderQuestion();
@@ -560,10 +666,26 @@ function updateLikertFeedback(choiceIdx, q, ui) {
 
 function renderQuestion({ animate = true } = {}) {
   const { ui, questions: allLocalized, milestoneQuips } = B();
-  const activeQuestions = getActiveQuestions(allLocalized);
   const idx = state.currentIndex;
-  const q = activeQuestions[idx];
-  const total = activeQuestions.length;
+  const total = getQuizTargetCount();
+  const cfg = QUIZ_MODES[state.quizMode] || QUIZ_MODES.full;
+  const seedLen = cfg.seedPerAxis * 4;
+
+  // Dynamically append the next adaptive or calibration question if we've reached the frontier
+  if (idx >= state.quizQuestionIds.length && state.quizQuestionIds.length < total) {
+    const nextId = pickNextAdaptiveQuestionId(
+      state.quizMode,
+      state.quizQuestionIds,
+      state.answersById,
+      QUESTIONS
+    );
+    if (nextId != null) {
+      state.quizQuestionIds.push(nextId);
+    }
+  }
+
+  const q = getCurrentQuestion(allLocalized);
+  if (!q) return;
   const ratio = (idx + 1) / total;
   const pct = Math.max(4, Math.round(ratio * 100));
 
@@ -573,6 +695,17 @@ function renderQuestion({ animate = true } = {}) {
   }
   if (els.quizModeTag) {
     els.quizModeTag.textContent = ui.quizModeBadge(state.quizMode, total);
+  }
+  if (els.quizAdaptivePill) {
+    if (q.bipolar) {
+      els.quizAdaptivePill.textContent = ui.quizCalibrationBadge;
+      els.quizAdaptivePill.classList.remove("hidden");
+    } else if (idx >= seedLen) {
+      els.quizAdaptivePill.textContent = ui.quizAdaptiveBadge;
+      els.quizAdaptivePill.classList.remove("hidden");
+    } else {
+      els.quizAdaptivePill.classList.add("hidden");
+    }
   }
   els.quizProgressFill.style.width = `${pct}%`;
   els.quizProgressTama.style.left = `${pct}%`;
@@ -597,7 +730,7 @@ function renderQuestion({ animate = true } = {}) {
   els.questionScene.textContent = ui.scenePrefix(String(idx + 1).padStart(2, "0"), q.scene);
   els.questionTitle.textContent = q.title;
 
-  const prevVal = state.answers[idx];
+  const prevVal = state.answersById[q.id];
   const prevIdx = prevVal != null ? LIKERT_VALUES.indexOf(prevVal) : -1;
   const choiceLabels = getLikertChoiceLabels(q, ui);
   const leftLabel = q.bipolar ? q.leftPole : ui.likertAgree;
@@ -642,12 +775,25 @@ function selectOption(choiceIdx) {
   if (state.advancing) return;
   if (choiceIdx < 0 || choiceIdx >= LIKERT_VALUES.length) return;
   const { ui, questions: allLocalized } = B();
-  const activeQuestions = getActiveQuestions(allLocalized);
-  const q = activeQuestions[state.currentIndex];
+  const q = getCurrentQuestion(allLocalized);
   if (!q) return;
 
   const val = LIKERT_VALUES[choiceIdx];
-  state.answers[state.currentIndex] = val;
+  const prevVal = state.answersById[q.id];
+  state.answersById[q.id] = val;
+
+  // If user went back and changed a seed/early answer, trim unvisited adaptive tail so future questions re-adapt cleanly!
+  const cfg = QUIZ_MODES[state.quizMode] || QUIZ_MODES.full;
+  const seedLen = cfg.seedPerAxis * 4;
+  if (prevVal !== val && state.quizQuestionIds.length > Math.max(seedLen, state.currentIndex + 1)) {
+    const keepLen = Math.max(seedLen, state.currentIndex + 1);
+    const removed = state.quizQuestionIds.slice(keepLen);
+    const anyAnsweredLater = removed.some((id) => state.answersById[id] != null);
+    if (!anyAnsweredLater) {
+      state.quizQuestionIds = state.quizQuestionIds.slice(0, keepLen);
+    }
+  }
+
   soundFX.playWoodClick(640 - choiceIdx * 36);
 
   const btns = els.questionOptions.querySelectorAll(".likert-btn");
@@ -658,10 +804,11 @@ function selectOption(choiceIdx) {
   });
   updateLikertFeedback(choiceIdx, q, ui);
 
+  const total = getQuizTargetCount();
   state.advancing = true;
   setTimeout(() => {
     state.advancing = false;
-    if (state.currentIndex < activeQuestions.length - 1) {
+    if (state.currentIndex < total - 1) {
       state.currentIndex += 1;
       renderQuestion();
     } else {
@@ -678,22 +825,31 @@ function goPrevQuestion() {
 }
 
 function evaluateAnswers() {
-  const activeQuestions = getQuestionsForMode(state.quizMode, QUESTIONS);
+  const byId = new Map(QUESTIONS.map((q) => [q.id, q]));
+  const activeQuestions = state.quizQuestionIds.map((id) => byId.get(id)).filter(Boolean);
   const axisMax = computeAxisMaxAbs(activeQuestions);
-  const raw = { style: 0, grind: 0, social: 0, gear: 0 };
-  const primaryAnchor = { style: 0, grind: 0, social: 0, gear: 0 };
+  const raw = { social: 0, trick: 0, grind: 0, gear: 0 };
+  const primaryAnchor = { social: 0, trick: 0, grind: 0, gear: 0 };
+  const ipAffinity = {};
 
-  activeQuestions.forEach((q, idx) => {
-    const val = state.answers[idx];
+  activeQuestions.forEach((q) => {
+    const val = state.answersById[q.id];
     if (val == null) return;
     const contrib = val * q.polarity * (q.weight || 1);
     raw[q.axis] += contrib;
-    if (q.bipolar || q.id <= 4) {
+    if (q.bipolar || q.core) {
       primaryAnchor[q.axis] += contrib;
+    }
+    if (!q.bipolar && val >= 2 && q.ipHints?.pos) {
+      const boost = val === 3 ? 2.0 : 1.1;
+      q.ipHints.pos.forEach((ipId, idx) => {
+        const factor = idx === 0 ? 1.0 : 0.6;
+        ipAffinity[ipId] = (ipAffinity[ipId] || 0) + boost * factor;
+      });
     }
   });
 
-  // Compute 0..100 right-side percentage (<50 = W/J/Y/K left pole, >50 = H/F/Z/C right pole)
+  // Compute 0..100 right-side percentage (<50 = E/T/G/P left pole, >50 = I/F/C/B right pole)
   const scores = {};
   const winners = {};
   AXIS_IDS.forEach((axis) => {
@@ -716,15 +872,17 @@ function evaluateAnswers() {
   });
 
   const key =
-    (winners.style ? "W" : "H") +
-    (winners.grind ? "J" : "F") +
-    (winners.social ? "Y" : "Z") +
-    (winners.gear ? "K" : "C");
+    (winners.social ? "E" : "I") +
+    (winners.trick ? "T" : "F") +
+    (winners.grind ? "G" : "C") +
+    (winners.gear ? "P" : "B");
 
   const avgCert =
     AXIS_IDS.reduce((acc, axis) => acc + Math.abs(raw[axis]) / (axisMax[axis] || 1), 0) /
     AXIS_IDS.length;
   const matchPct = Math.min(98, Math.max(72, Math.round(73 + avgCert * 25)));
+  const matchedIps = matchMemeIps(scores, MEME_IPS, ipAffinity);
+  const shadowInfo = computeShadowInfo(key, scores);
 
   return {
     key,
@@ -732,6 +890,9 @@ function evaluateAnswers() {
     matchPct,
     quizMode: state.quizMode,
     questionCount: activeQuestions.length,
+    matchedIps,
+    activeIpId: matchedIps[0]?.id || null,
+    shadowInfo,
   };
 }
 
@@ -745,6 +906,7 @@ function finishQuiz() {
       code: p.code,
       key: p.key,
       faction: p.faction,
+      topIp: result.matchedIps?.[0]?.id || "",
       matchPct: result.matchPct,
       mode: result.quizMode,
       questionCount: result.questionCount,
@@ -786,16 +948,16 @@ function renderRadarSVG(scores, faction) {
   const cy = height / 2;
   const maxR = isEn ? 102 : 108;
 
-  const pctW = 100 - scores.style;
-  const pctH = scores.style;
-  const pctJ = 100 - scores.grind;
-  const pctF = scores.grind;
-  const pctY = 100 - scores.social;
-  const pctZ = scores.social;
-  const pctK = 100 - scores.gear;
-  const pctC = scores.gear;
+  const pctE = 100 - scores.social;
+  const pctI = scores.social;
+  const pctT = 100 - scores.trick;
+  const pctF = scores.trick;
+  const pctG = 100 - scores.grind;
+  const pctC = scores.grind;
+  const pctP = 100 - scores.gear;
+  const pctB = scores.gear;
 
-  const vals = [pctW, pctJ, pctY, pctK, pctH, pctF, pctZ, pctC];
+  const vals = [pctE, pctT, pctG, pctP, pctI, pctF, pctC, pctB];
   const poles = ui.radarPoles.map((label, i) => ({ label, val: vals[i] }));
 
   const angleOf = (i) => -Math.PI / 2 + (i * Math.PI * 2) / poles.length;
@@ -894,24 +1056,137 @@ function syncArtSwitch(container, activeMode) {
   });
 }
 
+function getResolvedMatchedIps(resultObj) {
+  const { memeIps } = B();
+  const rawList =
+    Array.isArray(resultObj?.matchedIps) && resultObj.matchedIps.length > 0
+      ? resultObj.matchedIps
+      : matchMemeIps(resultObj?.scores || {}, MEME_IPS);
+  return rawList
+    .map((m) => {
+      const ip = memeIps.find((item) => item.id === m.id);
+      return ip ? { ...ip, simPct: m.simPct } : null;
+    })
+    .filter(Boolean);
+}
+
+function getActiveMemeIp(resultObj) {
+  const list = getResolvedMatchedIps(resultObj);
+  if (!list.length) return null;
+  if (resultObj?.activeIpId) {
+    const hit = list.find((ip) => ip.id === resultObj.activeIpId);
+    if (hit) return hit;
+  }
+  return list[0];
+}
+
+function buildDynamicShareText(p, resultObj) {
+  const { ui } = B();
+  const ips = getResolvedMatchedIps(resultObj);
+  if (!ips.length || typeof ui.shareWithIps !== "function") return p.share;
+  const ipNames = ips.map((ip) => ip.name).join(" × ");
+  return ui.shareWithIps(p.share, ipNames);
+}
+
+function renderLetterDecoderBar(scores) {
+  const { axes } = B();
+  return AXIS_IDS.map((axisId) => {
+    const axis = axes[axisId];
+    const pctRight = Math.max(4, Math.min(96, Math.round(scores[axisId] ?? 50)));
+    const pctLeft = 100 - pctRight;
+    const leftWins = pctLeft >= pctRight;
+    const letter = leftWins ? axis.leftLabel : axis.rightLabel;
+    const shortName = leftWins ? axis.leftShort || axis.leftName : axis.rightShort || axis.rightName;
+    const domPct = leftWins ? pctLeft : pctRight;
+    return `
+      <div class="letter-chip">
+        <span class="letter-chip-glyph">${letter}</span>
+        <span class="letter-chip-meta">${shortName} <span class="letter-chip-pct">${domPct}%</span></span>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderMemeIpCards() {
+  if (!state.activeResult || !els.resultMemeIpGrid) return;
+  const { ui, factions } = B();
+  const matched = getResolvedMatchedIps(state.activeResult);
+  const activeIp = getActiveMemeIp(state.activeResult);
+  if (!matched.length) {
+    els.resultMemeIpSection?.classList.add("hidden");
+    return;
+  }
+  els.resultMemeIpSection?.classList.remove("hidden");
+  els.resultMemeIpGrid.innerHTML = matched
+    .map((ip, idx) => {
+      const f = factions[ip.faction];
+      const isActive = activeIp && activeIp.id === ip.id;
+      const rankLabel = idx === 0 ? ui.memeIpPrimaryBadge : ui.memeIpSecondaryBadge;
+      const starLabel = isActive ? ui.memeIpActiveTag : ui.memeIpTapHint;
+      return `
+        <button
+          class="meme-ip-card ${isActive ? "active" : ""}"
+          type="button"
+          data-meme-ip-id="${ip.id}"
+          aria-pressed="${isActive ? "true" : "false"}"
+        >
+          <div class="meme-ip-avatar-wrap">
+            <img src="${ip.avatar}" alt="${ip.name}" />
+          </div>
+          <div class="meme-ip-info">
+            <div class="meme-ip-badges">
+              <span class="meme-ip-rank ${idx === 1 ? "rank-2" : ""}">${rankLabel}</span>
+              <span class="meme-ip-pct">${ui.memeIpMatchPct(ip.simPct)}</span>
+            </div>
+            <div class="meme-ip-title-row">
+              <span class="meme-ip-code" style="background:${f.accent}">${ip.code}</span>
+              <h3 class="meme-ip-name">${ip.name}</h3>
+            </div>
+            <p class="meme-ip-quip">${ip.quip}</p>
+            <div class="meme-ip-foot">
+              <span class="meme-ip-star-pill">${starLabel}</span>
+            </div>
+          </div>
+        </button>
+      `;
+    })
+    .join("");
+}
+
 function updateResultArtwork() {
   if (!state.activeResult) return;
   const { ui, personalities } = B();
   const p = personalities[state.activeResult.key];
   if (!p) return;
+  const activeIp = getActiveMemeIp(state.activeResult);
   const isScene = state.resultArtMode === "scene";
-  els.resultImage.src = isScene ? p.scene : p.avatar;
-  els.resultImage.alt = ui.resultImgAlt(p.name, p.code, isScene);
+  const src = isScene
+    ? activeIp?.scene || p.scene
+    : activeIp?.avatar || p.avatar;
+  els.resultImage.src = src;
+  els.resultImage.alt = ui.resultImgAlt(activeIp?.name || p.name, p.code, isScene);
   els.resultDiecutFrame.classList.toggle("is-scene", isScene);
   syncArtSwitch(els.resultArtSwitch, state.resultArtMode);
 }
 
 function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
-  const { ui, factions, personalities } = B();
+  const { ui, factions, axes, personalities } = B();
   const p = personalities[resultObj.key];
   if (!p) return;
   const faction = factions[p.faction];
-  state.activeResult = { ...resultObj };
+  const matchedIps =
+    Array.isArray(resultObj.matchedIps) && resultObj.matchedIps.length > 0
+      ? resultObj.matchedIps
+      : matchMemeIps(resultObj.scores, MEME_IPS);
+  const activeIpId = resultObj.activeIpId || matchedIps[0]?.id || null;
+  const shadowInfo =
+    resultObj.shadowInfo !== undefined
+      ? resultObj.shadowInfo
+      : resultObj.isSharedPreview
+        ? null
+        : computeShadowInfo(p.key, resultObj.scores);
+
+  state.activeResult = { ...resultObj, matchedIps, activeIpId, shadowInfo };
   applyFactionTheme(faction);
 
   els.resultRibbonBadge.textContent = ui.resultRibbonRight;
@@ -933,11 +1208,32 @@ function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
 
   els.resultName.textContent = p.name;
   els.resultEnglish.textContent = p.english;
+  if (els.resultLetterBar) {
+    els.resultLetterBar.innerHTML = renderLetterDecoderBar(resultObj.scores);
+  }
+  if (els.resultShadowBanner) {
+    if (shadowInfo && personalities[shadowInfo.key]) {
+      const sp = personalities[shadowInfo.key];
+      const axisName = axes[shadowInfo.axis]?.name || shadowInfo.axis;
+      els.resultShadowBanner.dataset.shadowKey = sp.key;
+      els.resultShadowBanner.innerHTML = `
+        <span class="shadow-badge">${ui.shadowBadge}</span>
+        <span>${ui.shadowText(axisName, sp.code, sp.name)}</span>
+      `;
+      els.resultShadowBanner.classList.remove("hidden");
+    } else {
+      els.resultShadowBanner.classList.add("hidden");
+      delete els.resultShadowBanner.dataset.shadowKey;
+    }
+  }
+
   els.resultTags.innerHTML = p.tags.map((t) => `<span># ${t}</span>`).join("");
   els.resultTagline.textContent = ui.quoteWrap(p.tagline);
   els.resultSummary.textContent = p.summary;
   els.resultTrick.textContent = p.signatureTrick;
   els.resultGear.textContent = p.signatureGear;
+
+  renderMemeIpCards();
 
   els.resultRadarWrap.innerHTML = renderRadarSVG(resultObj.scores, faction);
   els.resultAxisBars.innerHTML = renderAxisBars(resultObj.scores);
@@ -945,7 +1241,7 @@ function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
   els.resultDetail.textContent = p.detail;
   els.resultSocial.textContent = p.social;
   els.resultAdvice.textContent = p.advice;
-  els.resultShareText.textContent = p.share;
+  els.resultShareText.textContent = buildDynamicShareText(p, state.activeResult);
 
   const partner = personalities[p.bestPartner.key];
   const nemesis = personalities[p.nemesis.key];
@@ -974,12 +1270,53 @@ function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
   switchView("result", { updateHash: false, scrollTop });
 }
 
-/* ==================== GALLERY 16 TYPES ==================== */
+/* ==================== GALLERY: 16 FOUR-LETTER TYPES & 23 MEME IPs ==================== */
+function syncGalleryTabsUI() {
+  const { ui, memeIps, personalityOrder } = B();
+  els.galleryModeTabs?.querySelectorAll("[data-gallery-tab]").forEach((btn) => {
+    const active = btn.dataset.galleryTab === state.galleryTab;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  const allChip = els.galleryFilters?.querySelector('[data-faction="all"]');
+  if (allChip) {
+    const count = state.galleryTab === "ips" ? memeIps.length : personalityOrder.length;
+    allChip.textContent = ui.filterAll.replace(/\(\d+\)/, `(${count})`);
+  }
+}
+
 function renderGallery() {
-  const { ui, factions, personalities, personalityOrder } = B();
+  const { ui, factions, personalities, memeIps, personalityOrder } = B();
   const filter = state.galleryFilter;
   const isScene = state.galleryArtMode === "scene";
+  syncGalleryTabsUI();
   syncArtSwitch(els.galleryArtSwitch, state.galleryArtMode);
+
+  if (state.galleryTab === "ips") {
+    const list = memeIps.filter((ip) => filter === "all" || ip.faction === filter);
+    els.galleryGrid.innerHTML = list
+      .map((ip) => {
+        const f = factions[ip.faction];
+        const artSrc = isScene ? ip.scene : ip.avatar;
+        return `
+          <button class="dex-card" type="button" data-ip-key="${ip.id}">
+            <div class="dex-img-wrap ${isScene ? "is-scene" : ""}">
+              <img src="${artSrc}" alt="${ip.name}" loading="lazy" />
+            </div>
+            <div class="dex-code-row">
+              <span class="dex-code" style="background:${f.accent}">${ip.code}</span>
+              <span class="dex-faction-tag" style="color:${f.accentDeep}">${ui.galleryIpTag}</span>
+            </div>
+            <h3 class="dex-name">${ip.name}</h3>
+            <p class="dex-english">${ip.english}</p>
+            <p class="dex-tagline">${ip.quip}</p>
+          </button>
+        `;
+      })
+      .join("");
+    return;
+  }
+
   const keys = personalityOrder.filter((k) => {
     if (filter === "all") return true;
     return personalities[k].faction === filter;
@@ -1015,12 +1352,73 @@ function renderGallery() {
     .join("");
 }
 
+function openIpModal(ipId, { silent = false } = {}) {
+  const { ui, factions, memeIps } = B();
+  const ip = memeIps.find((item) => item.id === ipId);
+  if (!ip) return;
+  if (!silent) soundFX.playWoodClick(520);
+  state.openCharModalKey = null;
+  state.openIpModalId = ipId;
+
+  const f = factions[ip.faction];
+  const initIsScene = state.galleryArtMode === "scene";
+  els.modalCharBody.innerHTML = `
+    <div class="modal-char-grid">
+      <div class="modal-art-col">
+        <img class="modal-char-art ${initIsScene ? "is-scene" : ""}" id="modal-char-img" src="${initIsScene ? ip.scene : ip.avatar}" alt="${ip.name}" />
+        <div class="art-mode-switch modal-art-switch" id="modal-art-switch" role="group" aria-label="${ui.modalArtSwitchAria}">
+          <button class="art-mode-btn ${!initIsScene ? "active" : ""}" data-art-mode="avatar" type="button">${ui.artModeAvatarShort}</button>
+          <button class="art-mode-btn ${initIsScene ? "active" : ""}" data-art-mode="scene" type="button">${ui.artModeScene}</button>
+        </div>
+        <div style="display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <span class="dex-code" style="background:${f.accent}">${ip.code}</span>
+          <span class="metric-pill" style="background:${f.accentSoft};border-color:${f.border};color:${f.accentDeep}">
+            ${ui.factionBadge(f.seal, f.name)}
+          </span>
+        </div>
+      </div>
+      <div class="modal-char-info">
+        <p class="eyebrow">${ui.memeIpEyebrow}</p>
+        <h2 id="modal-char-name">${ip.name}</h2>
+        <p class="modal-char-sub" style="color:${f.accent}">${ip.english}</p>
+        <p class="modal-char-quote" style="border-left:4px solid ${f.accent}">${ui.quoteWrap(ip.quip)}</p>
+        <div class="modal-char-actions">
+          <button class="btn btn-primary btn-sm" id="modal-start-test" type="button">
+            ${ui.modalStartTest}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  els.charModal.classList.remove("hidden");
+
+  const modalSwitch = document.getElementById("modal-art-switch");
+  const modalImg = document.getElementById("modal-char-img");
+  modalSwitch?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-art-mode]");
+    if (!btn || !modalImg) return;
+    const mode = btn.dataset.artMode;
+    const isScene = mode === "scene";
+    soundFX.playWoodClick(isScene ? 560 : 480);
+    modalImg.src = isScene ? ip.scene : ip.avatar;
+    modalImg.classList.toggle("is-scene", isScene);
+    syncArtSwitch(modalSwitch, mode);
+  });
+
+  document.getElementById("modal-start-test")?.addEventListener("click", () => {
+    closeCharModal();
+    startQuiz();
+  });
+}
+
 /* ==================== CHARACTER PREVIEW MODAL ==================== */
 function openCharModal(key, { silent = false } = {}) {
   const { ui, factions, personalities } = B();
   const p = personalities[key];
   if (!p) return;
   if (!silent) soundFX.playWoodClick(510);
+  state.openIpModalId = null;
   state.openCharModalKey = key;
 
   const f = factions[p.faction];
@@ -1104,6 +1502,7 @@ function openCharModal(key, { silent = false } = {}) {
 
 function closeCharModal() {
   state.openCharModalKey = null;
+  state.openIpModalId = null;
   els.charModal.classList.add("hidden");
 }
 
@@ -1112,12 +1511,16 @@ async function renderPosterIntoModal(artMode) {
   if (!state.activeResult) return;
   const { ui, personalities } = B();
   const p = personalities[state.activeResult.key];
+  const matchedIps = getResolvedMatchedIps(state.activeResult);
+  const activeIp = getActiveMemeIp(state.activeResult);
   state.posterArtMode = artMode;
   syncArtSwitch(els.posterArtSwitch, artMode);
   const dataUrl = await generatePosterDataUrl({
     personality: p,
     scores: state.activeResult.scores,
     matchPct: state.activeResult.matchPct,
+    matchedIps,
+    activeIp,
     artMode,
     lang: state.lang,
   });
@@ -1188,11 +1591,12 @@ function handleInitialHash() {
     switchView("gallery", { updateHash: false });
     return;
   }
-  const match = hash.match(/^#r=([A-Za-z0-9_-]+)$/);
+  const match = hash.match(/^#r=([A-Za-z0-9_!-]+)$/);
   if (match) {
-    const slug = match[1].toUpperCase();
+    const rawSlug = match[1].toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const mappedSlug = LEGACY_SLUG_MAP[rawSlug] || rawSlug;
     const found = Object.values(PERSONALITIES).find(
-      (p) => p.slug.toUpperCase() === slug || p.key.toUpperCase() === slug
+      (p) => p.slug.toUpperCase() === mappedSlug || p.key.toUpperCase() === mappedSlug
     );
     if (found) {
       showResult(
@@ -1289,15 +1693,15 @@ function bindEvents() {
     const btn = e.target.closest("[data-likert-idx]");
     if (!btn || state.advancing) return;
     const { ui, questions: allLocalized } = B();
-    const q = getActiveQuestions(allLocalized)[state.currentIndex];
+    const q = getCurrentQuestion(allLocalized);
     if (q) updateLikertFeedback(Number(btn.dataset.likertIdx), q, ui);
   });
   els.questionOptions.addEventListener("mouseout", (e) => {
     if (!e.target.closest("[data-likert-idx]") || state.advancing) return;
     const { ui, questions: allLocalized } = B();
-    const q = getActiveQuestions(allLocalized)[state.currentIndex];
+    const q = getCurrentQuestion(allLocalized);
     if (!q) return;
-    const prevVal = state.answers[state.currentIndex];
+    const prevVal = state.answersById[q.id];
     const prevIdx = prevVal != null ? LIKERT_VALUES.indexOf(prevVal) : null;
     updateLikertFeedback(prevIdx != null && prevIdx >= 0 ? prevIdx : null, q, ui);
   });
@@ -1340,12 +1744,28 @@ function bindEvents() {
     const p = personalities[state.activeResult.key];
     soundFX.playWoodClick(580);
     trackEvent("share_copy", { code: p.code, lang: state.lang });
-    copyText(p.share, ui.toastShareCopied);
+    copyText(buildDynamicShareText(p, state.activeResult), ui.toastShareCopied);
   };
 
   els.btnCopyShare.addEventListener("click", copyCurrentShare);
   els.btnCopyShare2.addEventListener("click", copyCurrentShare);
   els.btnPosterCopyText.addEventListener("click", copyCurrentShare);
+
+  els.resultShadowBanner?.addEventListener("click", () => {
+    const key = els.resultShadowBanner.dataset.shadowKey;
+    if (key) openCharModal(key);
+  });
+
+  els.resultMemeIpGrid?.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-meme-ip-id]");
+    if (!card || !state.activeResult) return;
+    const nextId = card.dataset.memeIpId;
+    if (nextId === state.activeResult.activeIpId) return;
+    soundFX.playWoodClick(540);
+    state.activeResult.activeIpId = nextId;
+    updateResultArtwork();
+    renderMemeIpCards();
+  });
 
   els.btnCopyLink.addEventListener("click", () => {
     if (!state.activeResult) return;
@@ -1362,7 +1782,17 @@ function bindEvents() {
     if (card) openCharModal(card.dataset.previewKey);
   });
 
-  // Gallery filter, art mode & card clicks
+  // Gallery tab, filter, art mode & card clicks
+  els.galleryModeTabs?.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-gallery-tab]");
+    if (!tab) return;
+    const nextTab = tab.dataset.galleryTab;
+    if (nextTab === state.galleryTab) return;
+    soundFX.playWoodClick(nextTab === "ips" ? 560 : 490);
+    state.galleryTab = nextTab;
+    renderGallery();
+  });
+
   els.galleryFilters.addEventListener("click", (e) => {
     const chip = e.target.closest("[data-faction]");
     if (!chip) return;
@@ -1383,8 +1813,13 @@ function bindEvents() {
   });
 
   els.galleryGrid.addEventListener("click", (e) => {
-    const card = e.target.closest("[data-dex-key]");
-    if (card) openCharModal(card.dataset.dexKey);
+    const dexCard = e.target.closest("[data-dex-key]");
+    if (dexCard) {
+      openCharModal(dexCard.dataset.dexKey);
+      return;
+    }
+    const ipCard = e.target.closest("[data-ip-key]");
+    if (ipCard) openIpModal(ipCard.dataset.ipKey);
   });
 
   // Modals close
