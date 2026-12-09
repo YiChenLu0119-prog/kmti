@@ -7,7 +7,7 @@
     <meta
       id="meta-description"
       name="description"
-      content="KMTI 剑玉型人格测试 — 28道剑玉圈灵魂拷问，均衡4紫·4蓝·4黄·4绿共16种原创剑玉人格双形态插画、八维雷达解析与一键小红书高清海报生成。"
+      content="KMTI 剑玉型人格测试 2.0 — 全新 MBTI 单问题 7 档程度量表，支持 18 题轻量速测与 36 题完整精准版，16 种原创剑玉人格双形态插画、八维雷达解析与一键小红书高清海报生成。"
     />
     <title>KMTI · 剑玉型人格测试 | 测测你在剑玉圈是什么品种</title>
     <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
@@ -107,8 +107,8 @@
 
               <div class="hero-facts">
                 <div class="fact-chip">
-                  <span class="fact-num">28</span>
-                  <span class="fact-text" data-i18n="fact1Text">道剑玉圈灵魂场景</span>
+                  <span class="fact-num">18/36</span>
+                  <span class="fact-text" data-i18n="fact1Text">双模式 MBTI 程度量表</span>
                 </div>
                 <div class="fact-chip">
                   <span class="fact-num">16×2</span>
@@ -132,9 +132,27 @@
                 <span class="live-counter-text" id="hero-live-counter-text"></span>
               </div>
 
+              <div class="quiz-mode-picker" id="quiz-mode-picker" role="radiogroup" aria-label="选择测试题量">
+                <button class="mode-card" data-quiz-mode="quick" type="button" role="radio" aria-checked="false">
+                  <div class="mode-card-top">
+                    <span class="mode-card-title" data-i18n="modeQuickTitle">轻量速测</span>
+                    <span class="mode-count-pill" data-i18n="modeQuickCount">18 题</span>
+                  </div>
+                  <span class="mode-card-sub" data-i18n="modeQuickSub">约 1 分钟 · 极速摸底</span>
+                </button>
+                <button class="mode-card active" data-quiz-mode="full" type="button" role="radio" aria-checked="true">
+                  <div class="mode-card-top">
+                    <span class="mode-card-title" data-i18n="modeFullTitle">完整精准</span>
+                    <span class="mode-rec-badge" data-i18n="modeFullBadge">推荐</span>
+                    <span class="mode-count-pill" data-i18n="modeFullCount">36 题</span>
+                  </div>
+                  <span class="mode-card-sub" data-i18n="modeFullSub">约 2.5 分钟 · 精准出值</span>
+                </button>
+              </div>
+
               <div class="hero-cta-row">
                 <button class="btn btn-primary btn-lg" id="btn-start-quiz" type="button">
-                  <span data-i18n="btnStartQuiz">开始鉴定我的剑玉人格</span>
+                  <span id="btn-start-quiz-label" data-i18n="btnStartQuiz">开始 36 题精准测试</span>
                   <span class="btn-arrow" aria-hidden="true">→</span>
                 </button>
                 <button class="btn btn-secondary btn-lg" id="btn-open-gallery" type="button">
@@ -195,7 +213,7 @@
             </button>
             <div class="quiz-counter-box">
               <span class="quiz-step-num" id="quiz-step-num">01</span>
-              <span class="quiz-step-total">/ 28</span>
+              <span class="quiz-step-total" id="quiz-step-total">/ 36</span>
             </div>
             <button class="btn btn-ghost btn-sm" id="btn-quiz-exit" type="button" data-i18n="quizExit">
               退出重来
@@ -217,11 +235,14 @@
           <!-- Question Card -->
           <article class="question-card" id="question-card">
             <div class="question-head">
-              <span class="scene-pill" id="question-scene">场景 01 · 开箱第一秒</span>
-              <span class="kbd-hint" data-i18n="quizKbdHint">快捷键 1-4</span>
+              <div class="question-head-left">
+                <span class="scene-pill" id="question-scene">场景 01 · 招式本命</span>
+                <span class="quiz-mode-tag" id="quiz-mode-tag">精准 36 题</span>
+              </div>
+              <span class="kbd-hint" data-i18n="quizKbdHint">快捷键 1-7</span>
             </div>
-            <h2 class="question-title" id="question-title"></h2>
-            <div class="options-list" id="question-options"></div>
+            <h2 class="question-title likert-statement" id="question-title"></h2>
+            <div class="likert-wrap" id="question-options"></div>
           </article>
         </div>
       </section>
@@ -306,6 +327,9 @@
               </button>
               <button class="btn btn-ghost" id="btn-copy-link" type="button">
                 <span data-i18n="btnCopyLink">🔗 复制结果链接</span>
+              </button>
+              <button class="btn btn-secondary hidden" id="btn-upgrade-full" type="button">
+                <span data-i18n="btnUpgradeFull">🎯 测 36 题完整精准版</span>
               </button>
               <button class="btn btn-ghost" id="btn-retake" type="button">
                 <span data-i18n="btnRetake">↻ 再测一遍</span>

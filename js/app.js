@@ -1,7 +1,7 @@
 /* KMTI 剑玉型人格测试 — 主交互引擎（支持 简体中文 / 繁體中文 / English） */
 
 import { PERSONALITIES, PERSONALITY_ORDER } from "../data/personalities.js";
-import { QUESTIONS } from "../data/questions.js";
+import { LIKERT_VALUES, QUESTIONS, QUIZ_MODES, getQuestionsForMode } from "../data/questions.js";
 import {
   SUPPORTED_LANGS,
   detectInitialLang,
@@ -13,7 +13,16 @@ import { generatePosterDataUrl } from "./poster.js";
 
 const STORAGE_UNLOCKED = "kmti_unlocked_v1";
 const AXIS_IDS = ["style", "grind", "social", "gear"];
-const OPTION_LETTERS = ["A", "B", "C", "D"];
+const LIKERT_SIZES = [3, 2, 1, 0, 1, 2, 3];
+const LIKERT_SIDES = [
+  "side-agree",
+  "side-agree",
+  "side-agree",
+  "side-neutral",
+  "side-disagree",
+  "side-disagree",
+  "side-disagree",
+];
 
 const UMAMI_COUNTER_CONFIG = {
   apiBase: "https://cloud.umami.is/analytics/us/api",
@@ -32,10 +41,10 @@ function trackEvent(eventName, payload = {}) {
 const state = {
   lang: detectInitialLang(),
   view: "home", // home | quiz | revealing | result | gallery
+  quizMode: "full", // quick (18) | full (36)
   currentIndex: 0,
-  answers: new Array(QUESTIONS.length).fill(null),
-  optionOrders: [], // per-quiz Fisher-Yates shuffled option indices for each question
-  activeResult: null, // { key, scores, matchPct, isSharedPreview }
+  answers: [], // array of Likert values (+3.. -3) aligned with active mode questions
+  activeResult: null, // { key, scores, matchPct, quizMode, questionCount, isSharedPreview }
   openCharModalKey: null,
   galleryFilter: "all",
   resultArtMode: "avatar", // avatar | scene
@@ -78,7 +87,9 @@ const els = {
   soundLabel: document.getElementById("sound-label"),
 
   // Home
+  quizModePicker: document.getElementById("quiz-mode-picker"),
   btnStartQuiz: document.getElementById("btn-start-quiz"),
+  btnStartQuizLabel: document.getElementById("btn-start-quiz-label"),
   btnOpenGallery: document.getElementById("btn-open-gallery"),
   heroLiveCounter: document.getElementById("hero-live-counter"),
   heroLiveCounterText: document.getElementById("hero-live-counter-text"),
@@ -91,6 +102,8 @@ const els = {
   btnQuizBack: document.getElementById("btn-quiz-back"),
   btnQuizExit: document.getElementById("btn-quiz-exit"),
   quizStepNum: document.getElementById("quiz-step-num"),
+  quizStepTotal: document.getElementById("quiz-step-total"),
+  quizModeTag: document.getElementById("quiz-mode-tag"),
   quizProgressFill: document.getElementById("quiz-progress-fill"),
   quizProgressTama: document.getElementById("quiz-progress-tama"),
   quizQuip: document.getElementById("quiz-quip"),
@@ -130,6 +143,7 @@ const els = {
   btnCopyShare: document.getElementById("btn-copy-share"),
   btnCopyShare2: document.getElementById("btn-copy-share-2"),
   btnCopyLink: document.getElementById("btn-copy-link"),
+  btnUpgradeFull: document.getElementById("btn-upgrade-full"),
   btnRetake: document.getElementById("btn-retake"),
   btnResultGallery: document.getElementById("btn-result-gallery"),
 
@@ -306,18 +320,30 @@ async function copyText(text, successMsg) {
   }
 }
 
-function computeAxisMaxAbs() {
+function computeAxisMaxAbs(activeQuestions) {
   const maxAbs = { style: 0, grind: 0, social: 0, gear: 0 };
-  for (const q of QUESTIONS) {
-    for (const axis of AXIS_IDS) {
-      const best = Math.max(...q.options.map((o) => Math.abs(o.scores[axis] || 0)));
-      maxAbs[axis] += best;
-    }
+  for (const q of activeQuestions) {
+    maxAbs[q.axis] += 3 * (q.weight || 1);
   }
   return maxAbs;
 }
 
-const AXIS_MAX = computeAxisMaxAbs();
+function getActiveQuestions(localizedList = B().questions) {
+  return getQuestionsForMode(state.quizMode, localizedList);
+}
+
+function syncModePickerUI() {
+  const { ui } = B();
+  const modeInfo = QUIZ_MODES[state.quizMode] || QUIZ_MODES.full;
+  els.quizModePicker?.querySelectorAll("[data-quiz-mode]").forEach((btn) => {
+    const active = btn.dataset.quizMode === state.quizMode;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-checked", active ? "true" : "false");
+  });
+  if (els.btnStartQuizLabel) {
+    els.btnStartQuizLabel.textContent = ui.btnStartQuizMode(state.quizMode, modeInfo.count);
+  }
+}
 
 /* ==================== I18N LIVE SWITCHING ==================== */
 function applyStaticTranslations() {
@@ -354,10 +380,11 @@ function applyStaticTranslations() {
   els.modalCharClose?.setAttribute("aria-label", ui.modalCloseAria);
   els.modalPosterClose?.setAttribute("aria-label", ui.modalCloseAria);
 
-  // Sync language pill buttons
+  // Sync language pill buttons & mode picker CTA
   els.langSwitch?.querySelectorAll("[data-lang]").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.lang === state.lang);
   });
+  syncModePickerUI();
 }
 
 function setLanguage(nextLang, { syncUrl = true, playSound = false } = {}) {
@@ -488,33 +515,71 @@ function renderHome() {
     .join("");
 }
 
-/* ==================== QUIZ ENGINE ==================== */
-function startQuiz() {
+/* ==================== QUIZ ENGINE (7-POINT MBTI LIKERT SCALE) ==================== */
+function startQuiz(overrideMode) {
+  if (overrideMode === "quick" || overrideMode === "full") {
+    state.quizMode = overrideMode;
+    syncModePickerUI();
+  }
+  const activeQuestions = getQuestionsForMode(state.quizMode, QUESTIONS);
   soundFX.playWoodClick(560);
-  trackEvent("quiz_start", { lang: state.lang });
+  trackEvent("quiz_start", {
+    lang: state.lang,
+    mode: state.quizMode,
+    questionCount: activeQuestions.length,
+  });
   state.currentIndex = 0;
-  state.answers = new Array(QUESTIONS.length).fill(null);
-  state.optionOrders = QUESTIONS.map((q) => shuffleIndices(q.options.length));
+  state.answers = new Array(activeQuestions.length).fill(null);
   state.advancing = false;
   switchView("quiz", { updateHash: false });
   renderQuestion();
 }
 
+function getLikertChoiceLabels(q, ui) {
+  if (q.bipolar) {
+    return ui.bipolarLabels(q.leftPole, q.centerPole, q.rightPole);
+  }
+  return ui.likertLabels;
+}
+
+function updateLikertFeedback(choiceIdx, q, ui) {
+  const pill = document.getElementById("likert-feedback-pill");
+  if (!pill) return;
+  pill.classList.remove("is-agree", "is-neutral", "is-disagree");
+  if (choiceIdx == null || choiceIdx < 0 || choiceIdx >= LIKERT_VALUES.length) {
+    pill.textContent = ui.likertPrompt;
+    return;
+  }
+  const labels = getLikertChoiceLabels(q, ui);
+  pill.textContent = labels[choiceIdx];
+  const val = LIKERT_VALUES[choiceIdx];
+  if (val > 0) pill.classList.add("is-agree");
+  else if (val < 0) pill.classList.add("is-disagree");
+  else pill.classList.add("is-neutral");
+}
+
 function renderQuestion({ animate = true } = {}) {
-  const { ui, questions, milestoneQuips } = B();
+  const { ui, questions: allLocalized, milestoneQuips } = B();
+  const activeQuestions = getActiveQuestions(allLocalized);
   const idx = state.currentIndex;
-  const q = questions[idx];
-  const order = state.optionOrders[idx] || q.options.map((_, i) => i);
-  const total = questions.length;
-  const pct = Math.max(4, Math.round(((idx + 1) / total) * 100));
+  const q = activeQuestions[idx];
+  const total = activeQuestions.length;
+  const ratio = (idx + 1) / total;
+  const pct = Math.max(4, Math.round(ratio * 100));
 
   els.quizStepNum.textContent = String(idx + 1).padStart(2, "0");
+  if (els.quizStepTotal) {
+    els.quizStepTotal.textContent = `/ ${total}`;
+  }
+  if (els.quizModeTag) {
+    els.quizModeTag.textContent = ui.quizModeBadge(state.quizMode, total);
+  }
   els.quizProgressFill.style.width = `${pct}%`;
   els.quizProgressTama.style.left = `${pct}%`;
   els.btnQuizBack.disabled = idx === 0;
 
   const quip =
-    milestoneQuips.find((m) => idx + 1 <= m.max) || milestoneQuips[milestoneQuips.length - 1];
+    milestoneQuips.find((m) => ratio <= m.maxRatio) || milestoneQuips[milestoneQuips.length - 1];
   els.quizQuip.textContent = quip.text;
 
   if (animate) {
@@ -532,42 +597,71 @@ function renderQuestion({ animate = true } = {}) {
   els.questionScene.textContent = ui.scenePrefix(String(idx + 1).padStart(2, "0"), q.scene);
   els.questionTitle.textContent = q.title;
 
-  const prevSelectedOrigIdx = state.answers[idx];
-  els.questionOptions.innerHTML = order
-    .map((origIdx, displayIdx) => {
-      const opt = q.options[origIdx];
-      return `
+  const prevVal = state.answers[idx];
+  const prevIdx = prevVal != null ? LIKERT_VALUES.indexOf(prevVal) : -1;
+  const choiceLabels = getLikertChoiceLabels(q, ui);
+  const leftLabel = q.bipolar ? q.leftPole : ui.likertAgree;
+  const centerLabel = q.bipolar ? q.centerPole : ui.likertNeutral;
+  const rightLabel = q.bipolar ? q.rightPole : ui.likertDisagree;
+
+  const circlesHTML = LIKERT_VALUES.map((val, i) => {
+    const selected = prevIdx === i;
+    return `
       <button
-        class="option-btn ${prevSelectedOrigIdx === origIdx ? "selected" : ""}"
+        class="likert-btn ${LIKERT_SIDES[i]} size-${LIKERT_SIZES[i]} ${selected ? "selected" : ""}"
         type="button"
-        data-display-idx="${displayIdx}"
-        data-opt-idx="${origIdx}"
+        data-likert-idx="${i}"
+        aria-label="${choiceLabels[i]}"
+        aria-pressed="${selected ? "true" : "false"}"
+        title="${choiceLabels[i]}"
       >
-        <span class="option-letter">${OPTION_LETTERS[displayIdx]}</span>
-        <span>${opt.label}</span>
+        <svg class="likert-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
       </button>
     `;
-    })
-    .join("");
+  }).join("");
+
+  els.questionOptions.innerHTML = `
+    <div class="likert-scale" role="radiogroup" aria-label="${q.title}">
+      ${circlesHTML}
+    </div>
+    <div class="likert-poles">
+      <span class="likert-pole-left">${leftLabel}</span>
+      <span class="likert-pole-center">${centerLabel}</span>
+      <span class="likert-pole-right">${rightLabel}</span>
+    </div>
+    <div class="likert-feedback">
+      <span class="likert-feedback-pill" id="likert-feedback-pill"></span>
+    </div>
+  `;
+  updateLikertFeedback(prevIdx >= 0 ? prevIdx : null, q, ui);
 }
 
-function selectOption(displayIdx) {
+function selectOption(choiceIdx) {
   if (state.advancing) return;
-  const q = QUESTIONS[state.currentIndex];
-  const order = state.optionOrders[state.currentIndex] || q.options.map((_, i) => i);
-  const origIdx = order[displayIdx];
-  if (!q || origIdx == null || !q.options[origIdx]) return;
+  if (choiceIdx < 0 || choiceIdx >= LIKERT_VALUES.length) return;
+  const { ui, questions: allLocalized } = B();
+  const activeQuestions = getActiveQuestions(allLocalized);
+  const q = activeQuestions[state.currentIndex];
+  if (!q) return;
 
-  state.answers[state.currentIndex] = origIdx;
-  soundFX.playWoodClick(460 + displayIdx * 45);
+  const val = LIKERT_VALUES[choiceIdx];
+  state.answers[state.currentIndex] = val;
+  soundFX.playWoodClick(640 - choiceIdx * 36);
 
-  const btns = els.questionOptions.querySelectorAll(".option-btn");
-  btns.forEach((b, i) => b.classList.toggle("selected", i === displayIdx));
+  const btns = els.questionOptions.querySelectorAll(".likert-btn");
+  btns.forEach((b, i) => {
+    const isSelected = i === choiceIdx;
+    b.classList.toggle("selected", isSelected);
+    b.setAttribute("aria-pressed", isSelected ? "true" : "false");
+  });
+  updateLikertFeedback(choiceIdx, q, ui);
 
   state.advancing = true;
   setTimeout(() => {
     state.advancing = false;
-    if (state.currentIndex < QUESTIONS.length - 1) {
+    if (state.currentIndex < activeQuestions.length - 1) {
       state.currentIndex += 1;
       renderQuestion();
     } else {
@@ -584,38 +678,61 @@ function goPrevQuestion() {
 }
 
 function evaluateAnswers() {
+  const activeQuestions = getQuestionsForMode(state.quizMode, QUESTIONS);
+  const axisMax = computeAxisMaxAbs(activeQuestions);
   const raw = { style: 0, grind: 0, social: 0, gear: 0 };
+  const primaryAnchor = { style: 0, grind: 0, social: 0, gear: 0 };
 
-  QUESTIONS.forEach((q, idx) => {
-    const choiceIdx = state.answers[idx];
-    if (choiceIdx == null) return;
-    const sc = q.options[choiceIdx].scores;
-    AXIS_IDS.forEach((axis) => {
-      if (sc[axis]) raw[axis] += sc[axis];
-    });
+  activeQuestions.forEach((q, idx) => {
+    const val = state.answers[idx];
+    if (val == null) return;
+    const contrib = val * q.polarity * (q.weight || 1);
+    raw[q.axis] += contrib;
+    if (q.bipolar || q.id <= 4) {
+      primaryAnchor[q.axis] += contrib;
+    }
   });
 
-  // Compute 0..100 right-side percentage for each axis (50 = balanced, <50 = left pole, >50 = right pole)
+  // Compute 0..100 right-side percentage (<50 = W/J/Y/K left pole, >50 = H/F/Z/C right pole)
   const scores = {};
+  const winners = {};
   AXIS_IDS.forEach((axis) => {
-    const ratio = raw[axis] / (AXIS_MAX[axis] || 1);
-    let pctRight = Math.round(50 - ratio * 52);
-    if (raw[axis] >= 0 && pctRight >= 50) pctRight = 46;
-    if (raw[axis] < 0 && pctRight <= 50) pctRight = 54;
-    scores[axis] = Math.max(8, Math.min(92, pctRight));
+    const val = raw[axis];
+    const ratio = val / (axisMax[axis] || 1);
+    let leftWins;
+    if (Math.abs(val) > 1e-6) {
+      leftWins = val > 0;
+    } else if (Math.abs(primaryAnchor[axis]) > 1e-6) {
+      leftWins = primaryAnchor[axis] > 0;
+    } else {
+      leftWins = true;
+    }
+    winners[axis] = leftWins;
+
+    let pctRight = Math.round(50 - ratio * 50);
+    if (leftWins && pctRight >= 50) pctRight = 49;
+    if (!leftWins && pctRight <= 50) pctRight = 51;
+    scores[axis] = Math.max(4, Math.min(96, pctRight));
   });
 
   const key =
-    (raw.style >= 0 ? "W" : "H") +
-    (raw.grind >= 0 ? "J" : "F") +
-    (raw.social >= 0 ? "Y" : "Z") +
-    (raw.gear >= 0 ? "K" : "C");
+    (winners.style ? "W" : "H") +
+    (winners.grind ? "J" : "F") +
+    (winners.social ? "Y" : "Z") +
+    (winners.gear ? "K" : "C");
 
-  const avgDist =
-    AXIS_IDS.reduce((acc, axis) => acc + Math.abs(scores[axis] - 50), 0) / AXIS_IDS.length;
-  const matchPct = Math.min(98, Math.max(81, Math.round(78 + avgDist * 0.56)));
+  const avgCert =
+    AXIS_IDS.reduce((acc, axis) => acc + Math.abs(raw[axis]) / (axisMax[axis] || 1), 0) /
+    AXIS_IDS.length;
+  const matchPct = Math.min(98, Math.max(72, Math.round(73 + avgCert * 25)));
 
-  return { key, scores, matchPct };
+  return {
+    key,
+    scores,
+    matchPct,
+    quizMode: state.quizMode,
+    questionCount: activeQuestions.length,
+  };
 }
 
 function finishQuiz() {
@@ -629,6 +746,8 @@ function finishQuiz() {
       key: p.key,
       faction: p.faction,
       matchPct: result.matchPct,
+      mode: result.quizMode,
+      questionCount: result.questionCount,
       lang: state.lang,
     });
   }
@@ -804,6 +923,12 @@ function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
   els.resultMatch.textContent = resultObj.isSharedPreview
     ? ui.resultSharedPreview
     : ui.resultMatchLabel(resultObj.matchPct);
+  if (els.btnUpgradeFull) {
+    els.btnUpgradeFull.classList.toggle(
+      "hidden",
+      Boolean(resultObj.isSharedPreview || resultObj.quizMode !== "quick")
+    );
+  }
   renderLiveTesterCounters();
 
   els.resultName.textContent = p.name;
@@ -1112,9 +1237,20 @@ function bindEvents() {
     showToast(soundFX.enabled ? ui.toastSoundOn : ui.toastSoundOff);
   });
 
-  els.btnStartQuiz.addEventListener("click", startQuiz);
-  els.btnGalleryStart.addEventListener("click", startQuiz);
-  els.btnRetake.addEventListener("click", startQuiz);
+  els.quizModePicker?.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-quiz-mode]");
+    if (!card) return;
+    const mode = card.dataset.quizMode;
+    if (mode === state.quizMode) return;
+    soundFX.playWoodClick(mode === "full" ? 560 : 480);
+    state.quizMode = mode;
+    syncModePickerUI();
+  });
+
+  els.btnStartQuiz.addEventListener("click", () => startQuiz());
+  els.btnGalleryStart.addEventListener("click", () => startQuiz());
+  els.btnRetake.addEventListener("click", () => startQuiz());
+  els.btnUpgradeFull?.addEventListener("click", () => startQuiz("full"));
 
   els.btnOpenGallery.addEventListener("click", () => {
     soundFX.playWoodClick(500);
@@ -1144,10 +1280,26 @@ function bindEvents() {
     switchView("gallery");
   });
 
-  // Quiz controls
+  // Quiz controls (7-point Likert scale click & desktop hover preview)
   els.questionOptions.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-display-idx]");
-    if (btn) selectOption(Number(btn.dataset.displayIdx));
+    const btn = e.target.closest("[data-likert-idx]");
+    if (btn) selectOption(Number(btn.dataset.likertIdx));
+  });
+  els.questionOptions.addEventListener("mouseover", (e) => {
+    const btn = e.target.closest("[data-likert-idx]");
+    if (!btn || state.advancing) return;
+    const { ui, questions: allLocalized } = B();
+    const q = getActiveQuestions(allLocalized)[state.currentIndex];
+    if (q) updateLikertFeedback(Number(btn.dataset.likertIdx), q, ui);
+  });
+  els.questionOptions.addEventListener("mouseout", (e) => {
+    if (!e.target.closest("[data-likert-idx]") || state.advancing) return;
+    const { ui, questions: allLocalized } = B();
+    const q = getActiveQuestions(allLocalized)[state.currentIndex];
+    if (!q) return;
+    const prevVal = state.answers[state.currentIndex];
+    const prevIdx = prevVal != null ? LIKERT_VALUES.indexOf(prevVal) : null;
+    updateLikertFeedback(prevIdx != null && prevIdx >= 0 ? prevIdx : null, q, ui);
   });
 
   els.btnQuizBack.addEventListener("click", goPrevQuestion);
@@ -1256,7 +1408,7 @@ function bindEvents() {
     const modalOpen =
       !els.charModal.classList.contains("hidden") || !els.posterModal.classList.contains("hidden");
     if (modalOpen || state.view !== "quiz") return;
-    if (["1", "2", "3", "4"].includes(e.key)) {
+    if (["1", "2", "3", "4", "5", "6", "7"].includes(e.key)) {
       selectOption(Number(e.key) - 1);
     } else if (e.key === "ArrowLeft" || e.key === "Backspace") {
       e.preventDefault();
