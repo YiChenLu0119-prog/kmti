@@ -1,0 +1,1141 @@
+/* KMTI 剑玉型人格测试 — 主交互引擎（支持 简体中文 / 繁體中文 / English） */
+
+import { PERSONALITIES, PERSONALITY_ORDER } from "../data/personalities.js";
+import { QUESTIONS } from "../data/questions.js";
+import {
+  SUPPORTED_LANGS,
+  detectInitialLang,
+  getLocalizedBundle,
+  persistLang,
+} from "../data/i18n.js";
+import { soundFX } from "./sound.js";
+import { generatePosterDataUrl } from "./poster.js";
+
+const STORAGE_UNLOCKED = "kmti_unlocked_v1";
+const AXIS_IDS = ["style", "grind", "social", "gear"];
+const OPTION_LETTERS = ["A", "B", "C", "D"];
+
+const state = {
+  lang: detectInitialLang(),
+  view: "home", // home | quiz | revealing | result | gallery
+  currentIndex: 0,
+  answers: new Array(QUESTIONS.length).fill(null),
+  optionOrders: [], // per-quiz Fisher-Yates shuffled option indices for each question
+  activeResult: null, // { key, scores, matchPct, isSharedPreview }
+  openCharModalKey: null,
+  galleryFilter: "all",
+  resultArtMode: "avatar", // avatar | scene
+  galleryArtMode: "avatar", // avatar | scene
+  posterArtMode: "avatar", // avatar | scene
+  unlocked: loadUnlocked(),
+  advancing: false,
+};
+
+function B() {
+  return getLocalizedBundle(state.lang);
+}
+
+function shuffleIndices(length) {
+  const arr = Array.from({ length }, (_, i) => i);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+/* ==================== DOM REFERENCES ==================== */
+const els = {
+  metaDescription: document.getElementById("meta-description"),
+  views: {
+    home: document.getElementById("view-home"),
+    quiz: document.getElementById("view-quiz"),
+    revealing: document.getElementById("view-revealing"),
+    result: document.getElementById("view-result"),
+    gallery: document.getElementById("view-gallery"),
+  },
+  navHome: document.getElementById("nav-home"),
+  langSwitch: document.getElementById("lang-switch"),
+  navGallery: document.getElementById("nav-gallery"),
+  navUnlockCount: document.getElementById("nav-unlock-count"),
+  toggleSound: document.getElementById("toggle-sound"),
+  soundIcon: document.getElementById("sound-icon"),
+  soundLabel: document.getElementById("sound-label"),
+
+  // Home
+  btnStartQuiz: document.getElementById("btn-start-quiz"),
+  btnOpenGallery: document.getElementById("btn-open-gallery"),
+  heroBannerImg: document.getElementById("hero-banner-img"),
+  heroFloatingTags: document.getElementById("hero-floating-tags"),
+  heroMarquee: document.getElementById("hero-marquee"),
+  homeFactionGrid: document.getElementById("home-faction-grid"),
+
+  // Quiz
+  btnQuizBack: document.getElementById("btn-quiz-back"),
+  btnQuizExit: document.getElementById("btn-quiz-exit"),
+  quizStepNum: document.getElementById("quiz-step-num"),
+  quizProgressFill: document.getElementById("quiz-progress-fill"),
+  quizProgressTama: document.getElementById("quiz-progress-tama"),
+  quizQuip: document.getElementById("quiz-quip"),
+  questionCard: document.getElementById("question-card"),
+  questionScene: document.getElementById("question-scene"),
+  questionTitle: document.getElementById("question-title"),
+  questionOptions: document.getElementById("question-options"),
+
+  // Result
+  resultShell: document.getElementById("result-shell"),
+  resultHeroCard: document.getElementById("result-hero-card"),
+  resultRibbonBadge: document.getElementById("result-ribbon-badge"),
+  resultDiecutFrame: document.getElementById("result-diecut-frame"),
+  resultImage: document.getElementById("result-image"),
+  resultArtSwitch: document.getElementById("result-art-switch"),
+  resultHanko: document.getElementById("result-hanko"),
+  resultCode: document.getElementById("result-code"),
+  resultFactionPill: document.getElementById("result-faction-pill"),
+  resultRarity: document.getElementById("result-rarity"),
+  resultMatch: document.getElementById("result-match"),
+  resultName: document.getElementById("result-name"),
+  resultEnglish: document.getElementById("result-english"),
+  resultTags: document.getElementById("result-tags"),
+  resultTagline: document.getElementById("result-tagline"),
+  resultSummary: document.getElementById("result-summary"),
+  resultTrick: document.getElementById("result-trick"),
+  resultGear: document.getElementById("result-gear"),
+  resultRadarWrap: document.getElementById("result-radar-wrap"),
+  resultAxisBars: document.getElementById("result-axis-bars"),
+  resultDetail: document.getElementById("result-detail"),
+  resultSocial: document.getElementById("result-social"),
+  resultAdvice: document.getElementById("result-advice"),
+  resultCompatGrid: document.getElementById("result-compat-grid"),
+  resultShareText: document.getElementById("result-share-text"),
+
+  btnExportPoster: document.getElementById("btn-export-poster"),
+  btnCopyShare: document.getElementById("btn-copy-share"),
+  btnCopyShare2: document.getElementById("btn-copy-share-2"),
+  btnCopyLink: document.getElementById("btn-copy-link"),
+  btnRetake: document.getElementById("btn-retake"),
+  btnResultGallery: document.getElementById("btn-result-gallery"),
+
+  // Gallery
+  galleryUnlockText: document.getElementById("gallery-unlock-text"),
+  btnGalleryStart: document.getElementById("btn-gallery-start"),
+  galleryFilters: document.getElementById("gallery-filters"),
+  galleryArtSwitch: document.getElementById("gallery-art-switch"),
+  galleryGrid: document.getElementById("gallery-grid"),
+
+  // Modals & Toast
+  charModal: document.getElementById("char-modal"),
+  modalCharClose: document.getElementById("modal-char-close"),
+  modalCharBody: document.getElementById("modal-char-body"),
+  posterModal: document.getElementById("poster-modal"),
+  modalPosterClose: document.getElementById("modal-poster-close"),
+  posterArtSwitch: document.getElementById("poster-art-switch"),
+  posterPreviewImg: document.getElementById("poster-preview-img"),
+  btnDownloadPoster: document.getElementById("btn-download-poster"),
+  btnPosterCopyText: document.getElementById("btn-poster-copy-text"),
+  toast: document.getElementById("toast"),
+};
+
+/* ==================== STORAGE & URL HELPERS ==================== */
+function loadUnlocked() {
+  try {
+    const raw = localStorage.getItem(STORAGE_UNLOCKED);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(arr)) return new Set();
+    return new Set(arr.filter((k) => Object.prototype.hasOwnProperty.call(PERSONALITIES, k)));
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function saveUnlock(key) {
+  if (!Object.prototype.hasOwnProperty.call(PERSONALITIES, key)) return;
+  state.unlocked.add(key);
+  try {
+    localStorage.setItem(STORAGE_UNLOCKED, JSON.stringify([...state.unlocked]));
+  } catch (_) {}
+  updateUnlockCounters();
+}
+
+function updateUnlockCounters() {
+  const count = state.unlocked.size;
+  const total = PERSONALITY_ORDER.length;
+  els.navUnlockCount.textContent = `${count}/${total}`;
+  els.galleryUnlockText.textContent = `${count} / ${total}`;
+}
+
+function buildUrl(hashStr = window.location.hash) {
+  const params = new URLSearchParams(window.location.search);
+  if (state.lang === "zh-CN") {
+    params.delete("lang");
+  } else {
+    params.set("lang", state.lang);
+  }
+  const qs = params.toString();
+  const base = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
+  return `${base}${hashStr || ""}`;
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  els.toast.textContent = msg;
+  els.toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2400);
+}
+
+async function copyText(text, successMsg) {
+  const { ui } = B();
+  const okMsg = successMsg || ui.toastCopied;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+    showToast(okMsg);
+  } catch (_) {
+    showToast(ui.toastCopyFailed);
+  }
+}
+
+function computeAxisMaxAbs() {
+  const maxAbs = { style: 0, grind: 0, social: 0, gear: 0 };
+  for (const q of QUESTIONS) {
+    for (const axis of AXIS_IDS) {
+      const best = Math.max(...q.options.map((o) => Math.abs(o.scores[axis] || 0)));
+      maxAbs[axis] += best;
+    }
+  }
+  return maxAbs;
+}
+
+const AXIS_MAX = computeAxisMaxAbs();
+
+/* ==================== I18N LIVE SWITCHING ==================== */
+function applyStaticTranslations() {
+  const { ui } = B();
+  document.documentElement.lang = ui.htmlLang;
+  document.title = ui.pageTitle;
+  if (els.metaDescription) {
+    els.metaDescription.setAttribute("content", ui.metaDesc);
+  }
+
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    const key = node.dataset.i18n;
+    if (typeof ui[key] === "string") {
+      node.textContent = ui[key];
+    }
+  });
+
+  document.querySelectorAll("[data-i18n-html]").forEach((node) => {
+    const key = node.dataset.i18nHtml;
+    if (typeof ui[key] === "string") {
+      node.innerHTML = ui[key];
+    }
+  });
+
+  // Aria labels & attributes
+  els.navHome.setAttribute("aria-label", ui.navHomeAria);
+  els.toggleSound.setAttribute("aria-label", ui.soundToggleAria);
+  els.toggleSound.setAttribute("title", ui.soundToggleTitle);
+  els.heroBannerImg?.setAttribute("alt", ui.heroBannerAlt);
+  els.resultArtSwitch?.setAttribute("aria-label", ui.resultArtSwitchAria);
+  els.galleryArtSwitch?.setAttribute("aria-label", ui.galleryArtSwitchAria);
+  els.posterArtSwitch?.setAttribute("aria-label", ui.posterArtSwitchAria);
+  els.posterPreviewImg?.setAttribute("alt", ui.posterPreviewAlt);
+  els.modalCharClose?.setAttribute("aria-label", ui.modalCloseAria);
+  els.modalPosterClose?.setAttribute("aria-label", ui.modalCloseAria);
+
+  // Sync language pill buttons
+  els.langSwitch?.querySelectorAll("[data-lang]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.lang === state.lang);
+  });
+}
+
+function setLanguage(nextLang, { syncUrl = true, playSound = false } = {}) {
+  if (!SUPPORTED_LANGS.includes(nextLang)) return;
+  const changed = nextLang !== state.lang;
+  state.lang = nextLang;
+  persistLang(nextLang);
+  if (playSound && changed) {
+    soundFX.playWoodClick(540);
+  }
+
+  applyStaticTranslations();
+  syncSoundUI();
+  renderHome();
+  renderGallery();
+
+  if (state.view === "quiz") {
+    renderQuestion({ animate: false });
+  } else if (state.view === "result" && state.activeResult) {
+    showResult(state.activeResult, { updateHash: false, scrollTop: false });
+  }
+
+  if (state.openCharModalKey && !els.charModal.classList.contains("hidden")) {
+    openCharModal(state.openCharModalKey, { silent: true });
+  }
+
+  if (!els.posterModal.classList.contains("hidden") && state.activeResult) {
+    renderPosterIntoModal(state.posterArtMode).catch(() => {});
+  }
+
+  if (syncUrl) {
+    history.replaceState(null, "", buildUrl(window.location.hash));
+  }
+}
+
+/* ==================== NAVIGATION ==================== */
+function switchView(nextView, { updateHash = true, scrollTop = true } = {}) {
+  state.view = nextView;
+  Object.entries(els.views).forEach(([name, node]) => {
+    node.classList.toggle("hidden", name !== nextView);
+  });
+  els.navGallery.classList.toggle("active", nextView === "gallery");
+  if (scrollTop) {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  if (updateHash) {
+    if (nextView === "home") {
+      history.replaceState(null, "", buildUrl(""));
+    } else if (nextView === "gallery") {
+      history.replaceState(null, "", buildUrl("#gallery"));
+    }
+  }
+}
+
+/* ==================== HOME RENDER ==================== */
+function renderHome() {
+  const { ui, factions, personalities, personalityOrder } = B();
+
+  // Floating 4-faction sample tags under hero banner
+  if (els.heroFloatingTags) {
+    const sampleKeys = [
+      { key: "WJYK", cls: "tag-plum" },
+      { key: "WJYC", cls: "tag-teal" },
+      { key: "HJYK", cls: "tag-amber" },
+      { key: "WFZK", cls: "tag-jade" },
+    ];
+    els.heroFloatingTags.innerHTML = sampleKeys
+      .map(({ key, cls }) => {
+        const p = personalities[key];
+        return `<span class="float-tag ${cls}">${p.code} · ${p.name}</span>`;
+      })
+      .join("");
+  }
+
+  // Interactive Sticker Marquee (all 16 balanced types x2 for seamless loop)
+  const loopKeys = [...personalityOrder, ...personalityOrder];
+  els.heroMarquee.innerHTML = loopKeys
+    .map((key) => {
+      const p = personalities[key];
+      const f = factions[p.faction];
+      return `
+        <button class="sticker-chip" type="button" data-preview-key="${p.key}">
+          <img src="${p.avatar}" alt="${p.name}" />
+          <span class="sticker-chip-meta">
+            <span class="sticker-chip-code" style="color:${f.accentDeep}">${p.code}</span>
+            <span class="sticker-chip-name">${p.name}</span>
+          </span>
+        </button>
+      `;
+    })
+    .join("");
+
+  // 4 MBTI Factions Overview (4 Purple · 4 Blue · 4 Yellow · 4 Green)
+  const factionIds = ["plum", "teal", "amber", "jade"];
+  els.homeFactionGrid.innerHTML = factionIds
+    .map((fid) => {
+      const f = factions[fid];
+      const avatars = f.codes
+        .map((k) => {
+          const p = personalities[k];
+          return `<img class="faction-mini-avatar" src="${p.avatar}" alt="${p.name}" title="${p.code} · ${p.name}" />`;
+        })
+        .join("");
+      const pills = f.codes
+        .map((k) => {
+          const p = personalities[k];
+          const pillText = state.lang === "en" ? p.code : `${p.code} ${p.name}`;
+          return `<span style="background:${f.accentSoft};color:${f.accentDeep}" title="${p.name}">${pillText}</span>`;
+        })
+        .join("");
+      return `
+        <article class="faction-card" data-jump-faction="${fid}">
+          <div class="faction-card-top">
+            <span class="faction-seal-mini" style="background:${f.accent}">${f.seal}</span>
+            <span class="faction-count">${ui.factionCountSuffix}</span>
+          </div>
+          <div class="faction-avatars">${avatars}</div>
+          <h3>${f.name}</h3>
+          <p>${f.tagline}</p>
+          <div class="faction-code-pills">${pills}</div>
+        </article>
+      `;
+    })
+    .join("");
+}
+
+/* ==================== QUIZ ENGINE ==================== */
+function startQuiz() {
+  soundFX.playWoodClick(560);
+  state.currentIndex = 0;
+  state.answers = new Array(QUESTIONS.length).fill(null);
+  state.optionOrders = QUESTIONS.map((q) => shuffleIndices(q.options.length));
+  state.advancing = false;
+  switchView("quiz", { updateHash: false });
+  renderQuestion();
+}
+
+function renderQuestion({ animate = true } = {}) {
+  const { ui, questions, milestoneQuips } = B();
+  const idx = state.currentIndex;
+  const q = questions[idx];
+  const order = state.optionOrders[idx] || q.options.map((_, i) => i);
+  const total = questions.length;
+  const pct = Math.max(4, Math.round(((idx + 1) / total) * 100));
+
+  els.quizStepNum.textContent = String(idx + 1).padStart(2, "0");
+  els.quizProgressFill.style.width = `${pct}%`;
+  els.quizProgressTama.style.left = `${pct}%`;
+  els.btnQuizBack.disabled = idx === 0;
+
+  const quip =
+    milestoneQuips.find((m) => idx + 1 <= m.max) || milestoneQuips[milestoneQuips.length - 1];
+  els.quizQuip.textContent = quip.text;
+
+  if (animate) {
+    els.questionCard.style.animation = "none";
+    void els.questionCard.offsetWidth;
+    els.questionCard.style.animation = "";
+  }
+
+  els.questionScene.textContent = ui.scenePrefix(String(idx + 1).padStart(2, "0"), q.scene);
+  els.questionTitle.textContent = q.title;
+
+  const prevSelectedOrigIdx = state.answers[idx];
+  els.questionOptions.innerHTML = order
+    .map((origIdx, displayIdx) => {
+      const opt = q.options[origIdx];
+      return `
+      <button
+        class="option-btn ${prevSelectedOrigIdx === origIdx ? "selected" : ""}"
+        type="button"
+        data-display-idx="${displayIdx}"
+        data-opt-idx="${origIdx}"
+      >
+        <span class="option-letter">${OPTION_LETTERS[displayIdx]}</span>
+        <span>${opt.label}</span>
+      </button>
+    `;
+    })
+    .join("");
+}
+
+function selectOption(displayIdx) {
+  if (state.advancing) return;
+  const q = QUESTIONS[state.currentIndex];
+  const order = state.optionOrders[state.currentIndex] || q.options.map((_, i) => i);
+  const origIdx = order[displayIdx];
+  if (!q || origIdx == null || !q.options[origIdx]) return;
+
+  state.answers[state.currentIndex] = origIdx;
+  soundFX.playWoodClick(460 + displayIdx * 45);
+
+  const btns = els.questionOptions.querySelectorAll(".option-btn");
+  btns.forEach((b, i) => b.classList.toggle("selected", i === displayIdx));
+
+  state.advancing = true;
+  setTimeout(() => {
+    state.advancing = false;
+    if (state.currentIndex < QUESTIONS.length - 1) {
+      state.currentIndex += 1;
+      renderQuestion();
+    } else {
+      finishQuiz();
+    }
+  }, 190);
+}
+
+function goPrevQuestion() {
+  if (state.currentIndex <= 0 || state.advancing) return;
+  soundFX.playBack();
+  state.currentIndex -= 1;
+  renderQuestion();
+}
+
+function evaluateAnswers() {
+  const raw = { style: 0, grind: 0, social: 0, gear: 0 };
+
+  QUESTIONS.forEach((q, idx) => {
+    const choiceIdx = state.answers[idx];
+    if (choiceIdx == null) return;
+    const sc = q.options[choiceIdx].scores;
+    AXIS_IDS.forEach((axis) => {
+      if (sc[axis]) raw[axis] += sc[axis];
+    });
+  });
+
+  // Compute 0..100 right-side percentage for each axis (50 = balanced, <50 = left pole, >50 = right pole)
+  const scores = {};
+  AXIS_IDS.forEach((axis) => {
+    const ratio = raw[axis] / (AXIS_MAX[axis] || 1);
+    let pctRight = Math.round(50 - ratio * 52);
+    if (raw[axis] >= 0 && pctRight >= 50) pctRight = 46;
+    if (raw[axis] < 0 && pctRight <= 50) pctRight = 54;
+    scores[axis] = Math.max(8, Math.min(92, pctRight));
+  });
+
+  const key =
+    (raw.style >= 0 ? "W" : "H") +
+    (raw.grind >= 0 ? "J" : "F") +
+    (raw.social >= 0 ? "Y" : "Z") +
+    (raw.gear >= 0 ? "K" : "C");
+
+  const avgDist =
+    AXIS_IDS.reduce((acc, axis) => acc + Math.abs(scores[axis] - 50), 0) / AXIS_IDS.length;
+  const matchPct = Math.min(98, Math.max(81, Math.round(78 + avgDist * 0.56)));
+
+  return { key, scores, matchPct };
+}
+
+function finishQuiz() {
+  const { ui } = B();
+  const result = evaluateAnswers();
+  saveUnlock(result.key);
+
+  switchView("revealing", { updateHash: false });
+  const titleEl = document.getElementById("reveal-status-title");
+  const subEl = document.getElementById("reveal-status-sub");
+
+  titleEl.textContent = ui.revealTitle;
+  subEl.textContent = ui.revealSub;
+
+  setTimeout(() => {
+    soundFX.playSpikeReveal(false);
+    showResult(result, { updateHash: true });
+  }, 1050);
+}
+
+/* ==================== RESULT RENDER ==================== */
+function applyFactionTheme(faction) {
+  const root = document.documentElement;
+  root.style.setProperty("--res-accent", faction.accent);
+  root.style.setProperty("--res-accent-deep", faction.accentDeep);
+  root.style.setProperty("--res-accent-soft", faction.accentSoft);
+  root.style.setProperty("--res-border", faction.border);
+}
+
+function renderRadarSVG(scores, faction) {
+  const { ui } = B();
+  const isEn = state.lang === "en";
+  const width = isEn ? 444 : 416;
+  const height = 344;
+  const cx = width / 2;
+  const cy = height / 2;
+  const maxR = isEn ? 102 : 108;
+
+  const pctW = 100 - scores.style;
+  const pctH = scores.style;
+  const pctJ = 100 - scores.grind;
+  const pctF = scores.grind;
+  const pctY = 100 - scores.social;
+  const pctZ = scores.social;
+  const pctK = 100 - scores.gear;
+  const pctC = scores.gear;
+
+  const vals = [pctW, pctJ, pctY, pctK, pctH, pctF, pctZ, pctC];
+  const poles = ui.radarPoles.map((label, i) => ({ label, val: vals[i] }));
+
+  const angleOf = (i) => -Math.PI / 2 + (i * Math.PI * 2) / poles.length;
+  const pointAt = (i, r) => [cx + Math.cos(angleOf(i)) * r, cy + Math.sin(angleOf(i)) * r];
+
+  const rings = [0.25, 0.5, 0.75, 1]
+    .map((ratio) => {
+      const pts = poles
+        .map((_, i) => pointAt(i, maxR * ratio).map((n) => n.toFixed(1)).join(","))
+        .join(" ");
+      return `<polygon points="${pts}" fill="none" stroke="rgba(29,26,22,0.12)" stroke-width="1.3" />`;
+    })
+    .join("");
+
+  const spokes = poles
+    .map((_, i) => {
+      const [x, y] = pointAt(i, maxR);
+      return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="rgba(29,26,22,0.12)" stroke-width="1.2" />`;
+    })
+    .join("");
+
+  const dataPts = poles.map((p, i) => {
+    const r = maxR * (0.18 + (p.val / 100) * 0.82);
+    return pointAt(i, r);
+  });
+
+  const dataPoly = dataPts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const dots = dataPts
+    .map(
+      ([x, y]) =>
+        `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.8" fill="#FCF8EE" stroke="${faction.accent}" stroke-width="2.6" />`
+    )
+    .join("");
+
+  const labelFontSize = isEn ? "11.5" : "12.5";
+  const labels = poles
+    .map((p, i) => {
+      const [x, y] = pointAt(i, maxR + 22);
+      const anchor = Math.abs(x - cx) < 12 ? "middle" : x > cx ? "start" : "end";
+      const dy = y > cy + 20 ? 7 : y < cy - 20 ? -3 : 4;
+      return `
+        <text x="${x.toFixed(1)}" y="${(y + dy).toFixed(1)}" text-anchor="${anchor}" font-size="${labelFontSize}" font-weight="800" fill="#1D1A16">
+          ${p.label}
+        </text>
+      `;
+    })
+    .join("");
+
+  return `
+    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${ui.radarAria}">
+      ${rings}
+      ${spokes}
+      <polygon points="${dataPoly}" fill="${faction.accent}" fill-opacity="0.24" stroke="${faction.accent}" stroke-width="2.8" stroke-linejoin="round" />
+      ${dots}
+      ${labels}
+    </svg>
+  `;
+}
+
+function renderAxisBars(scores) {
+  const { axes } = B();
+  return AXIS_IDS.map((axisId) => {
+    const axis = axes[axisId];
+    const pctRight = Math.max(8, Math.min(92, Math.round(scores[axisId] ?? 50)));
+    const pctLeft = 100 - pctRight;
+    const leftWins = pctLeft >= pctRight;
+    const fillLeft = Math.min(50, pctRight);
+    const fillWidth = Math.max(3, Math.abs(pctRight - 50));
+    const desc = leftWins ? axis.leftDesc : axis.rightDesc;
+
+    return `
+      <div class="axis-row">
+        <div class="axis-row-top">
+          <span class="axis-pole ${leftWins ? "dominant" : ""}">
+            ${axis.leftLabel} · ${axis.leftName} ${pctLeft}%
+          </span>
+          <span class="axis-pole ${!leftWins ? "dominant" : ""}">
+            ${pctRight}% ${axis.rightName} · ${axis.rightLabel}
+          </span>
+        </div>
+        <div class="axis-track">
+          <span class="axis-center-mark"></span>
+          <span class="axis-fill" style="left:${fillLeft}%;width:${fillWidth}%"></span>
+          <span class="axis-bead" style="left:${pctRight}%"></span>
+        </div>
+        <p class="axis-desc">${desc}</p>
+      </div>
+    `;
+  }).join("");
+}
+
+function syncArtSwitch(container, activeMode) {
+  if (!container) return;
+  container.querySelectorAll("[data-art-mode]").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.artMode === activeMode);
+  });
+}
+
+function updateResultArtwork() {
+  if (!state.activeResult) return;
+  const { ui, personalities } = B();
+  const p = personalities[state.activeResult.key];
+  if (!p) return;
+  const isScene = state.resultArtMode === "scene";
+  els.resultImage.src = isScene ? p.scene : p.avatar;
+  els.resultImage.alt = ui.resultImgAlt(p.name, p.code, isScene);
+  els.resultDiecutFrame.classList.toggle("is-scene", isScene);
+  syncArtSwitch(els.resultArtSwitch, state.resultArtMode);
+}
+
+function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
+  const { ui, factions, personalities } = B();
+  const p = personalities[resultObj.key];
+  if (!p) return;
+  const faction = factions[p.faction];
+  state.activeResult = { ...resultObj };
+  applyFactionTheme(faction);
+
+  els.resultRibbonBadge.textContent = ui.resultRibbonRight;
+  updateResultArtwork();
+  els.resultHanko.textContent = faction.seal;
+  els.resultCode.textContent = p.code;
+  els.resultFactionPill.textContent = ui.factionBadge(faction.seal, faction.name);
+  els.resultRarity.textContent = p.rarity;
+  els.resultMatch.textContent = resultObj.isSharedPreview
+    ? ui.resultSharedPreview
+    : ui.resultMatchLabel(resultObj.matchPct);
+
+  els.resultName.textContent = p.name;
+  els.resultEnglish.textContent = p.english;
+  els.resultTags.innerHTML = p.tags.map((t) => `<span># ${t}</span>`).join("");
+  els.resultTagline.textContent = ui.quoteWrap(p.tagline);
+  els.resultSummary.textContent = p.summary;
+  els.resultTrick.textContent = p.signatureTrick;
+  els.resultGear.textContent = p.signatureGear;
+
+  els.resultRadarWrap.innerHTML = renderRadarSVG(resultObj.scores, faction);
+  els.resultAxisBars.innerHTML = renderAxisBars(resultObj.scores);
+
+  els.resultDetail.textContent = p.detail;
+  els.resultSocial.textContent = p.social;
+  els.resultAdvice.textContent = p.advice;
+  els.resultShareText.textContent = p.share;
+
+  const partner = personalities[p.bestPartner.key];
+  const nemesis = personalities[p.nemesis.key];
+  els.resultCompatGrid.innerHTML = `
+    <button class="compat-card" type="button" data-preview-key="${partner.key}">
+      <img class="compat-avatar" src="${partner.avatar}" alt="${partner.name}" />
+      <div class="compat-info">
+        <span class="compat-badge partner">${ui.compatPartnerBadge}</span>
+        <h4>${ui.nameCodePair(partner.name, partner.code)}</h4>
+        <p>${p.bestPartner.reason}</p>
+      </div>
+    </button>
+    <button class="compat-card" type="button" data-preview-key="${nemesis.key}">
+      <img class="compat-avatar" src="${nemesis.avatar}" alt="${nemesis.name}" />
+      <div class="compat-info">
+        <span class="compat-badge nemesis">${ui.compatNemesisBadge}</span>
+        <h4>${ui.nameCodePair(nemesis.name, nemesis.code)}</h4>
+        <p>${p.nemesis.reason}</p>
+      </div>
+    </button>
+  `;
+
+  if (updateHash) {
+    history.replaceState(null, "", buildUrl(`#r=${p.slug}`));
+  }
+  switchView("result", { updateHash: false, scrollTop });
+}
+
+/* ==================== GALLERY 16 TYPES ==================== */
+function renderGallery() {
+  const { ui, factions, personalities, personalityOrder } = B();
+  const filter = state.galleryFilter;
+  const isScene = state.galleryArtMode === "scene";
+  syncArtSwitch(els.galleryArtSwitch, state.galleryArtMode);
+  const keys = personalityOrder.filter((k) => {
+    if (filter === "all") return true;
+    return personalities[k].faction === filter;
+  });
+
+  els.galleryGrid.innerHTML = keys
+    .map((key) => {
+      const p = personalities[key];
+      const f = factions[p.faction];
+      const isUnlocked = state.unlocked.has(key);
+      const artSrc = isScene ? p.scene : p.avatar;
+
+      return `
+        <button
+          class="dex-card"
+          type="button"
+          data-dex-key="${key}"
+        >
+          <div class="dex-img-wrap ${isScene ? "is-scene" : ""}">
+            <img src="${artSrc}" alt="${p.name}" loading="lazy" />
+            ${isUnlocked ? `<span class="dex-unlocked-stamp">${ui.dexUnlockedStamp}</span>` : ""}
+          </div>
+          <div class="dex-code-row">
+            <span class="dex-code" style="background:${f.accent}">${p.code}</span>
+            <span class="dex-faction-tag" style="color:${f.accentDeep}">${ui.factionBadge(f.seal, f.shortName)}</span>
+          </div>
+          <h3 class="dex-name">${p.name}</h3>
+          <p class="dex-english">${p.english}</p>
+          <p class="dex-tagline">${p.tagline}</p>
+        </button>
+      `;
+    })
+    .join("");
+}
+
+/* ==================== CHARACTER PREVIEW MODAL ==================== */
+function openCharModal(key, { silent = false } = {}) {
+  const { ui, factions, personalities } = B();
+  const p = personalities[key];
+  if (!p) return;
+  if (!silent) soundFX.playWoodClick(510);
+  state.openCharModalKey = key;
+
+  const f = factions[p.faction];
+  const initMode = state.galleryArtMode;
+  const initIsScene = initMode === "scene";
+  els.modalCharBody.innerHTML = `
+    <div class="modal-char-grid">
+      <div class="modal-art-col">
+        <img class="modal-char-art ${initIsScene ? "is-scene" : ""}" id="modal-char-img" src="${initIsScene ? p.scene : p.avatar}" alt="${p.name}" />
+        <div class="art-mode-switch modal-art-switch" id="modal-art-switch" role="group" aria-label="${ui.modalArtSwitchAria}">
+          <button class="art-mode-btn ${!initIsScene ? "active" : ""}" data-art-mode="avatar" type="button">${ui.artModeAvatarShort}</button>
+          <button class="art-mode-btn ${initIsScene ? "active" : ""}" data-art-mode="scene" type="button">${ui.artModeScene}</button>
+        </div>
+        <div style="display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
+          <span class="dex-code" style="background:${f.accent}">${p.code}</span>
+          <span class="metric-pill" style="background:${f.accentSoft};border-color:${f.border};color:${f.accentDeep}">
+            ${ui.factionBadge(f.seal, f.name)}
+          </span>
+        </div>
+      </div>
+      <div class="modal-char-info">
+        <p class="eyebrow">${p.rarity}</p>
+        <h2 id="modal-char-name">${p.name}</h2>
+        <p class="modal-char-sub" style="color:${f.accent}">${p.english}</p>
+        <p class="modal-char-quote" style="border-left:4px solid ${f.accent}">${ui.quoteWrap(p.tagline)}</p>
+        <p class="modal-char-desc">${p.detail}</p>
+        <div class="prescription-box" style="background:${f.accentSoft};border-color:${f.border}">
+          <div class="rx-row">
+            <span class="rx-label" style="background:${f.accent}">${ui.rxTrickLabel}</span>
+            <span class="rx-value">${p.signatureTrick}</span>
+          </div>
+          <div class="rx-row">
+            <span class="rx-label" style="background:${f.accent}">${ui.rxGearLabel}</span>
+            <span class="rx-value">${p.signatureGear}</span>
+          </div>
+        </div>
+        <div class="modal-char-actions">
+          <button class="btn btn-primary btn-sm" id="modal-open-full" type="button">
+            ${ui.modalOpenFull}
+          </button>
+          <button class="btn btn-secondary btn-sm" id="modal-start-test" type="button">
+            ${ui.modalStartTest}
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  els.charModal.classList.remove("hidden");
+
+  const modalSwitch = document.getElementById("modal-art-switch");
+  const modalImg = document.getElementById("modal-char-img");
+  modalSwitch?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-art-mode]");
+    if (!btn || !modalImg) return;
+    const mode = btn.dataset.artMode;
+    const isScene = mode === "scene";
+    soundFX.playWoodClick(isScene ? 560 : 480);
+    modalImg.src = isScene ? p.scene : p.avatar;
+    modalImg.classList.toggle("is-scene", isScene);
+    syncArtSwitch(modalSwitch, mode);
+  });
+
+  document.getElementById("modal-open-full")?.addEventListener("click", () => {
+    closeCharModal();
+    showResult(
+      {
+        key: p.key,
+        scores: { ...p.defaultScores },
+        matchPct: 95,
+        isSharedPreview: true,
+      },
+      { updateHash: true }
+    );
+  });
+  document.getElementById("modal-start-test")?.addEventListener("click", () => {
+    closeCharModal();
+    startQuiz();
+  });
+}
+
+function closeCharModal() {
+  state.openCharModalKey = null;
+  els.charModal.classList.add("hidden");
+}
+
+/* ==================== POSTER EXPORT ==================== */
+async function renderPosterIntoModal(artMode) {
+  if (!state.activeResult) return;
+  const { ui, personalities } = B();
+  const p = personalities[state.activeResult.key];
+  state.posterArtMode = artMode;
+  syncArtSwitch(els.posterArtSwitch, artMode);
+  const dataUrl = await generatePosterDataUrl({
+    personality: p,
+    scores: state.activeResult.scores,
+    matchPct: state.activeResult.matchPct,
+    artMode,
+    lang: state.lang,
+  });
+  els.posterPreviewImg.src = dataUrl;
+  els.btnDownloadPoster.href = dataUrl;
+  const suffix = artMode === "scene" ? ui.artModeScenePoster : ui.artModeAvatarPoster;
+  const safeName = p.name.replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g, "-");
+  els.btnDownloadPoster.download = `KMTI-${p.slug}-${safeName}-${suffix}.png`;
+}
+
+async function handleExportPoster() {
+  if (!state.activeResult) return;
+  const { ui } = B();
+  const btn = els.btnExportPoster;
+  btn.disabled = true;
+  btn.innerHTML = `<span>${ui.btnExportPosterLoading}</span>`;
+
+  try {
+    soundFX.playWoodClick(620);
+    await renderPosterIntoModal(state.resultArtMode);
+    els.posterModal.classList.remove("hidden");
+  } catch (err) {
+    console.error(err);
+    showToast(ui.toastPosterError);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<span data-i18n="btnExportPoster">${B().ui.btnExportPoster}</span>`;
+  }
+}
+
+function closePosterModal() {
+  els.posterModal.classList.add("hidden");
+}
+
+/* ==================== SOUND UI ==================== */
+function syncSoundUI() {
+  const { ui } = B();
+  const on = soundFX.enabled;
+  els.soundIcon.textContent = on ? "🔊" : "🔇";
+  els.soundLabel.textContent = on ? ui.soundOn : ui.soundOff;
+  els.toggleSound.classList.toggle("muted", !on);
+}
+
+/* ==================== HASH ROUTING ==================== */
+function handleInitialHash() {
+  const hash = window.location.hash;
+  if (hash === "#gallery") {
+    renderGallery();
+    switchView("gallery", { updateHash: false });
+    return;
+  }
+  const match = hash.match(/^#r=([A-Za-z0-9_-]+)$/);
+  if (match) {
+    const slug = match[1].toUpperCase();
+    const found = Object.values(PERSONALITIES).find(
+      (p) => p.slug.toUpperCase() === slug || p.key.toUpperCase() === slug
+    );
+    if (found) {
+      showResult(
+        {
+          key: found.key,
+          scores: { ...found.defaultScores },
+          matchPct: 95,
+          isSharedPreview: true,
+        },
+        { updateHash: false }
+      );
+      return;
+    }
+  }
+  switchView("home", { updateHash: false });
+}
+
+/* ==================== EVENT BINDINGS ==================== */
+function bindEvents() {
+  els.navHome.addEventListener("click", () => {
+    soundFX.playWoodClick(440);
+    switchView("home");
+  });
+
+  els.langSwitch?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-lang]");
+    if (!btn) return;
+    setLanguage(btn.dataset.lang, { syncUrl: true, playSound: true });
+  });
+
+  els.navGallery.addEventListener("click", () => {
+    soundFX.playWoodClick(500);
+    renderGallery();
+    switchView("gallery");
+  });
+
+  els.toggleSound.addEventListener("click", () => {
+    soundFX.toggle();
+    syncSoundUI();
+    const { ui } = B();
+    showToast(soundFX.enabled ? ui.toastSoundOn : ui.toastSoundOff);
+  });
+
+  els.btnStartQuiz.addEventListener("click", startQuiz);
+  els.btnGalleryStart.addEventListener("click", startQuiz);
+  els.btnRetake.addEventListener("click", startQuiz);
+
+  els.btnOpenGallery.addEventListener("click", () => {
+    soundFX.playWoodClick(500);
+    renderGallery();
+    switchView("gallery");
+  });
+
+  els.btnResultGallery.addEventListener("click", () => {
+    soundFX.playWoodClick(500);
+    renderGallery();
+    switchView("gallery");
+  });
+
+  // Home Marquee & Faction clicks
+  els.heroMarquee.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-preview-key]");
+    if (btn) openCharModal(btn.dataset.previewKey);
+  });
+
+  els.homeFactionGrid.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-jump-faction]");
+    if (!card) return;
+    soundFX.playWoodClick(500);
+    state.galleryFilter = card.dataset.jumpFaction;
+    updateFilterChips();
+    renderGallery();
+    switchView("gallery");
+  });
+
+  // Quiz controls
+  els.questionOptions.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-display-idx]");
+    if (btn) selectOption(Number(btn.dataset.displayIdx));
+  });
+
+  els.btnQuizBack.addEventListener("click", goPrevQuestion);
+  els.btnQuizExit.addEventListener("click", () => {
+    soundFX.playBack();
+    switchView("home");
+  });
+
+  // Result actions
+  els.resultArtSwitch.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-art-mode]");
+    if (!btn) return;
+    const mode = btn.dataset.artMode;
+    if (mode === state.resultArtMode) return;
+    soundFX.playWoodClick(mode === "scene" ? 560 : 480);
+    state.resultArtMode = mode;
+    updateResultArtwork();
+  });
+
+  els.btnExportPoster.addEventListener("click", handleExportPoster);
+
+  els.posterArtSwitch.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-art-mode]");
+    if (!btn) return;
+    const mode = btn.dataset.artMode;
+    if (mode === state.posterArtMode) return;
+    soundFX.playWoodClick(mode === "scene" ? 560 : 480);
+    try {
+      await renderPosterIntoModal(mode);
+    } catch (_) {
+      showToast(B().ui.toastPosterSwitchError);
+    }
+  });
+
+  const copyCurrentShare = () => {
+    if (!state.activeResult) return;
+    const { ui, personalities } = B();
+    const p = personalities[state.activeResult.key];
+    soundFX.playWoodClick(580);
+    copyText(p.share, ui.toastShareCopied);
+  };
+
+  els.btnCopyShare.addEventListener("click", copyCurrentShare);
+  els.btnCopyShare2.addEventListener("click", copyCurrentShare);
+  els.btnPosterCopyText.addEventListener("click", copyCurrentShare);
+
+  els.btnCopyLink.addEventListener("click", () => {
+    if (!state.activeResult) return;
+    const { ui, personalities } = B();
+    const p = personalities[state.activeResult.key];
+    const url = `${window.location.origin}${buildUrl(`#r=${p.slug}`)}`;
+    soundFX.playWoodClick(580);
+    copyText(url, ui.toastLinkCopied);
+  });
+
+  els.resultCompatGrid.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-preview-key]");
+    if (card) openCharModal(card.dataset.previewKey);
+  });
+
+  // Gallery filter, art mode & card clicks
+  els.galleryFilters.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-faction]");
+    if (!chip) return;
+    soundFX.playWoodClick(490);
+    state.galleryFilter = chip.dataset.faction;
+    updateFilterChips();
+    renderGallery();
+  });
+
+  els.galleryArtSwitch.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-art-mode]");
+    if (!btn) return;
+    const mode = btn.dataset.artMode;
+    if (mode === state.galleryArtMode) return;
+    soundFX.playWoodClick(mode === "scene" ? 560 : 480);
+    state.galleryArtMode = mode;
+    renderGallery();
+  });
+
+  els.galleryGrid.addEventListener("click", (e) => {
+    const card = e.target.closest("[data-dex-key]");
+    if (card) openCharModal(card.dataset.dexKey);
+  });
+
+  // Modals close
+  els.modalCharClose.addEventListener("click", closeCharModal);
+  els.charModal.addEventListener("click", (e) => {
+    if (e.target === els.charModal) closeCharModal();
+  });
+
+  els.modalPosterClose.addEventListener("click", closePosterModal);
+  els.posterModal.addEventListener("click", (e) => {
+    if (e.target === els.posterModal) closePosterModal();
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      closeCharModal();
+      closePosterModal();
+      return;
+    }
+    const modalOpen =
+      !els.charModal.classList.contains("hidden") || !els.posterModal.classList.contains("hidden");
+    if (modalOpen || state.view !== "quiz") return;
+    if (["1", "2", "3", "4"].includes(e.key)) {
+      selectOption(Number(e.key) - 1);
+    } else if (e.key === "ArrowLeft" || e.key === "Backspace") {
+      e.preventDefault();
+      goPrevQuestion();
+    }
+  });
+
+  window.addEventListener("hashchange", handleInitialHash);
+}
+
+function updateFilterChips() {
+  els.galleryFilters.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.classList.toggle("active", chip.dataset.faction === state.galleryFilter);
+  });
+}
+
+/* ==================== INIT ==================== */
+function init() {
+  applyStaticTranslations();
+  syncSoundUI();
+  updateUnlockCounters();
+  renderHome();
+  renderGallery();
+  bindEvents();
+  handleInitialHash();
+}
+
+init();

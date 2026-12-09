@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5efe1" />
+    <meta
+      id="meta-description"
+      name="description"
+      content="KMTI 剑玉型人格测试 — 28道剑玉圈灵魂拷问，均衡4紫·4蓝·4黄·4绿共16种原创剑玉人格双形态插画、八维雷达解析与一键小红书高清海报生成。"
+    />
+    <title>KMTI · 剑玉型人格测试 | 测测你在剑玉圈是什么品种</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&family=Outfit:wght@500;700;800;900&display=swap"
+      rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Serif+TC:wght@500;700;900&family=Outfit:wght@500;700;800;900&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="paper-grid-bg" aria-hidden="true"></div>
+
+    <!-- Top Sticky Bar -->
+    <nav class="topbar">
+      <div class="topbar-inner">
+        <button class="brand-btn" id="nav-home" type="button" aria-label="返回首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+              <rect x="2" y="2" width="32" height="32" rx="9" fill="#1D1A16" />
+              <path d="M18 7L19.6 14H16.4L18 7Z" fill="#F5EFE1" />
+              <rect x="11.5" y="13.5" width="13" height="4.2" rx="1.6" fill="#D94426" />
+              <path d="M16 17.5H20L20.8 28.5H15.2L16 17.5Z" fill="#F5EFE1" />
+              <circle cx="25.5" cy="23.5" r="4.3" fill="#E5A235" stroke="#1D1A16" stroke-width="1.4" />
+            </svg>
+          </span>
+          <span class="brand-title">
+            <strong>KMTI</strong>
+            <small data-i18n="brandSub">剑玉型人格</small>
+          </span>
+        </button>
+
+        <div class="topbar-actions">
+          <div class="lang-switch" id="lang-switch" role="group" aria-label="Language switcher">
+            <button class="lang-btn active" data-lang="zh-CN" type="button">简</button>
+            <button class="lang-btn" data-lang="zh-TW" type="button">繁</button>
+            <button class="lang-btn" data-lang="en" type="button">EN</button>
+          </div>
+          <button class="nav-pill" id="nav-gallery" type="button">
+            <span data-i18n="navGallery">16 型图鉴</span>
+            <span class="unlock-pill" id="nav-unlock-count">0/16</span>
+          </button>
+          <button
+            class="icon-pill"
+            id="toggle-sound"
+            type="button"
+            aria-label="切换木头敲击音效"
+            title="切换剑玉木质音效"
+          >
+            <span id="sound-icon">🔊</span>
+            <span class="sound-label" id="sound-label">木声开</span>
+          </button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="app-shell">
+      <!-- ==================== VIEW 1: HERO HOME ==================== -->
+      <section class="view view-home" id="view-home">
+        <header class="hero-card">
+          <div class="hero-seal" aria-hidden="true">
+            <span data-i18n="heroSealTop">剑玉</span>
+            <strong data-i18n="heroSealBottom">16型</strong>
+          </div>
+
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <div class="eyebrow-row">
+                <span class="eyebrow-badge">KMTI · KENDAMA TYPE INDICATOR</span>
+                <span class="eyebrow-note" data-i18n="heroEyebrowNote">啃大嘛er 精神状态自检</span>
+              </div>
+
+              <h1 class="hero-title" data-i18n-html="heroTitleHTML">
+                剑玉<span class="title-accent">16型</span>人格测试
+              </h1>
+
+              <p class="hero-lead" data-i18n-html="heroLeadHTML">
+                测测你作为 Kendamaer 到底是什么品种。
+                <strong>别选幻想中招招 First Try 的你</strong>，选你连摔十把、球线打结后的真实嘴脸。
+              </p>
+
+              <div class="hero-facts">
+                <div class="fact-chip">
+                  <span class="fact-num">28</span>
+                  <span class="fact-text" data-i18n="fact1Text">道剑玉圈灵魂场景</span>
+                </div>
+                <div class="fact-chip">
+                  <span class="fact-num">16×2</span>
+                  <span class="fact-text" data-i18n="fact2Text">双形态 MBTI 原创插画</span>
+                </div>
+                <div class="fact-chip">
+                  <span class="fact-num">9:16</span>
+                  <span class="fact-text" data-i18n="fact3Text">一键小红书海报</span>
+                </div>
+              </div>
+
+              <div class="hero-disclaimer">
+                <span class="disclaimer-tag" data-i18n="disclaimerTag">免责声明</span>
+                <p data-i18n="disclaimerText">
+                  零科学依据，纯属啃大嘛er 精神状态自检。
+                </p>
+              </div>
+
+              <div class="hero-cta-row">
+                <button class="btn btn-primary btn-lg" id="btn-start-quiz" type="button">
+                  <span data-i18n="btnStartQuiz">开始鉴定我的剑玉人格</span>
+                  <span class="btn-arrow" aria-hidden="true">→</span>
+                </button>
+                <button class="btn btn-secondary btn-lg" id="btn-open-gallery" type="button">
+                  <span data-i18n="btnOpenGallery">先偷看 16 型图鉴</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="hero-visual-col">
+              <div class="poster-frame">
+                <img
+                  id="hero-banner-img"
+                  src="./assets/art/hero-banner.webp"
+                  alt="KMTI 剑玉街头玩家主题海报"
+                  class="hero-banner-img"
+                />
+                <div class="poster-floating-tags" id="hero-floating-tags" aria-hidden="true">
+                  <span class="float-tag tag-plum">LUNA · 漆面玄学家</span>
+                  <span class="float-tag tag-teal">BIRD · 平衡招大师</span>
+                  <span class="float-tag tag-amber">CLIP · 最后亿遍怪</span>
+                  <span class="float-tag tag-jade">WOOD · 摸鱼盘木人</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive Sticker Marquee -->
+          <div class="marquee-section">
+            <div class="marquee-header">
+              <span class="mini-kicker">CLICK ANY STICKER TO PREVIEW</span>
+              <span class="mini-hint" data-i18n="marqueeHint">点击任意贴纸偷看角色档案</span>
+            </div>
+            <div class="marquee-viewport">
+              <div class="marquee-track" id="hero-marquee"></div>
+            </div>
+          </div>
+        </header>
+
+        <!-- 4 MBTI Factions -->
+        <section class="factions-overview">
+          <div class="section-heading">
+            <p class="eyebrow">FOUR MBTI FACTIONS · 4 × 4</p>
+            <h2 data-i18n="factionsHeading">四大 MBTI 阵营 · 均衡 4×4 拆解</h2>
+            <p data-i18n-html="factionsDescHTML">
+              通过 <strong>稳/花</strong>（流派）、<strong>卷/佛</strong>（投入）、<strong>演/宅</strong>（社交）、<strong>氪/糙</strong>（装备）四根轴线，精准定位你的 Kendamaer 归属。
+            </p>
+          </div>
+          <div class="faction-grid" id="home-faction-grid"></div>
+        </section>
+      </section>
+
+      <!-- ==================== VIEW 2: QUIZ STAGE ==================== -->
+      <section class="view view-quiz hidden" id="view-quiz" aria-live="polite">
+        <div class="quiz-container">
+          <div class="quiz-top-controls">
+            <button class="btn btn-ghost btn-sm" id="btn-quiz-back" type="button" data-i18n="quizBack">
+              ← 上一题
+            </button>
+            <div class="quiz-counter-box">
+              <span class="quiz-step-num" id="quiz-step-num">01</span>
+              <span class="quiz-step-total">/ 28</span>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="btn-quiz-exit" type="button" data-i18n="quizExit">
+              退出重来
+            </button>
+          </div>
+
+          <!-- Kendama String Progress Bar -->
+          <div class="kendama-progress">
+            <div class="progress-track">
+              <div class="progress-fill" id="quiz-progress-fill"></div>
+              <div class="progress-tama" id="quiz-progress-tama" aria-hidden="true"></div>
+            </div>
+            <div class="progress-status-row">
+              <span class="progress-quip" id="quiz-quip">膝盖微屈，热身中…</span>
+              <span class="progress-secret-hint" data-i18n="quizSecretHint">维度已隐藏 · 凭第一直觉作答</span>
+            </div>
+          </div>
+
+          <!-- Question Card -->
+          <article class="question-card" id="question-card">
+            <div class="question-head">
+              <span class="scene-pill" id="question-scene">场景 01 · 开箱第一秒</span>
+              <span class="kbd-hint" data-i18n="quizKbdHint">快捷键 1-4</span>
+            </div>
+            <h2 class="question-title" id="question-title"></h2>
+            <div class="options-list" id="question-options"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: REVEAL OVERLAY ==================== -->
+      <section class="view view-revealing hidden" id="view-revealing">
+        <div class="reveal-card">
+          <div class="reveal-spinner" aria-hidden="true">
+            <svg viewBox="0 0 80 80" width="76" height="76">
+              <circle cx="40" cy="40" r="34" fill="#FCF8EE" stroke="#1D1A16" stroke-width="3.5" stroke-dasharray="10 6" />
+              <path d="M40 16L43.5 31H36.5L40 16Z" fill="#D94426" />
+              <rect x="25" y="30" width="30" height="9" rx="3.5" fill="#1D1A16" />
+              <path d="M35.5 39H44.5L46.5 62H33.5L35.5 39Z" fill="#E5A235" stroke="#1D1A16" stroke-width="2.5" />
+            </svg>
+          </div>
+          <p class="eyebrow">ANALYZING KENDAMA SOUL</p>
+          <h2 id="reveal-status-title" data-i18n="revealTitle">正在称量你的剑球克重与精神状态…</h2>
+          <p class="reveal-sub" id="reveal-status-sub" data-i18n="revealSub">计算漆面阻尼 · 核对膝盖弯曲度 · 盖章中</p>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: RESULT STAGE ==================== -->
+      <section class="view view-result hidden" id="view-result">
+        <div class="result-shell" id="result-shell">
+          <!-- Main Collectible Card -->
+          <article class="result-hero-card" id="result-hero-card">
+            <div class="result-ribbon" id="result-ribbon">
+              <span class="ribbon-left" data-i18n="resultRibbonLeft">KMTI · 剑玉型人格鉴定报告</span>
+              <span class="ribbon-right" id="result-ribbon-badge">16 KENDAMA TYPES</span>
+            </div>
+
+            <div class="result-main-grid">
+              <!-- Character Sticker Showcase -->
+              <div class="result-portrait-col">
+                <div class="diecut-frame" id="result-diecut-frame">
+                  <img id="result-image" src="" alt="剑玉型人格角色插画" />
+                  <div class="hanko-stamp" id="result-hanko">玄</div>
+                  <div class="code-pill" id="result-code">LUNA</div>
+                </div>
+                <div class="art-mode-switch" id="result-art-switch" role="group" aria-label="切换人物图与场景立绘">
+                  <button class="art-mode-btn active" data-art-mode="avatar" data-i18n="artModeAvatar" type="button">简洁人物</button>
+                  <button class="art-mode-btn" data-art-mode="scene" data-i18n="artModeScene" type="button">典藏立绘</button>
+                </div>
+                <div class="result-quick-metrics">
+                  <span class="metric-pill" id="result-faction-pill">玄学钻研派</span>
+                  <span class="metric-pill metric-rarity" id="result-rarity">剑玉圈占比 6.2%</span>
+                  <span class="metric-pill metric-match" id="result-match">契合度 94%</span>
+                </div>
+              </div>
+
+              <!-- Verdict Copy -->
+              <div class="result-info-col">
+                <p class="result-kicker" data-i18n="resultKicker">你的本命剑玉人格是</p>
+                <h1 class="result-name" id="result-name"></h1>
+                <p class="result-english" id="result-english"></p>
+
+                <div class="result-tags" id="result-tags"></div>
+
+                <blockquote class="result-tagline" id="result-tagline"></blockquote>
+                <p class="result-summary" id="result-summary"></p>
+
+                <div class="prescription-box">
+                  <div class="rx-row">
+                    <span class="rx-label" data-i18n="rxTrickLabel">本命招式</span>
+                    <span class="rx-value" id="result-trick"></span>
+                  </div>
+                  <div class="rx-row">
+                    <span class="rx-label" data-i18n="rxGearLabel">本命配置</span>
+                    <span class="rx-value" id="result-gear"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="result-action-bar">
+              <button class="btn btn-primary" id="btn-export-poster" type="button">
+                <span data-i18n="btnExportPoster">🖼 生成高清小红书海报 (PNG)</span>
+              </button>
+              <button class="btn btn-secondary" id="btn-copy-share" type="button">
+                <span data-i18n="btnCopyShare">📋 复制分享文案</span>
+              </button>
+              <button class="btn btn-ghost" id="btn-copy-link" type="button">
+                <span data-i18n="btnCopyLink">🔗 复制结果链接</span>
+              </button>
+              <button class="btn btn-ghost" id="btn-retake" type="button">
+                <span data-i18n="btnRetake">↻ 再测一遍</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Radar + 4-Axis Spectrum Panel -->
+          <section class="analytics-grid">
+            <div class="panel-card radar-card">
+              <div class="panel-head">
+                <p class="eyebrow">8-POLE KENDAMA RADAR</p>
+                <h3 data-i18n="radarTitle">八维剑玉能力雷达</h3>
+              </div>
+              <div class="radar-wrap" id="result-radar-wrap"></div>
+            </div>
+
+            <div class="panel-card spectrum-card">
+              <div class="panel-head">
+                <p class="eyebrow">4-AXIS BREAKDOWN</p>
+                <h3 data-i18n="spectrumTitle">四维人格倾向光谱</h3>
+              </div>
+              <div class="axis-bars" id="result-axis-bars"></div>
+            </div>
+          </section>
+
+          <!-- Deep Roast Cards -->
+          <section class="notes-grid">
+            <article class="note-card">
+              <span class="note-index" data-i18n="note1Index">01 · 深度判词</span>
+              <h3 data-i18n="note1Title">症状详述</h3>
+              <p id="result-detail"></p>
+            </article>
+            <article class="note-card">
+              <span class="note-index" data-i18n="note2Index">02 · 啃大嘛er 锐评</span>
+              <h3 data-i18n="note2Title">聚会背后怎么说你</h3>
+              <p id="result-social"></p>
+            </article>
+            <article class="note-card">
+              <span class="note-index" data-i18n="note3Index">03 · 防弃坑处方</span>
+              <h3 data-i18n="note3Title">服药指南</h3>
+              <p id="result-advice"></p>
+            </article>
+          </section>
+
+          <!-- Partner & Nemesis Compatibility -->
+          <section class="compat-section">
+            <div class="section-heading compact">
+              <p class="eyebrow">KENDAMA CHEMISTRY</p>
+              <h3 data-i18n="compatHeading">剑玉圈羁绊 · 最佳拍档与天敌死对头</h3>
+            </div>
+            <div class="compat-grid" id="result-compat-grid"></div>
+          </section>
+
+          <!-- Share Copy Box + Gallery Jump -->
+          <section class="share-box-card">
+            <div class="share-box-head">
+              <p class="eyebrow">READY-TO-POST COPY</p>
+              <h3 data-i18n="shareHeading">一键发圈 / 小红书文案</h3>
+            </div>
+            <p class="share-preview-text" id="result-share-text"></p>
+            <div class="share-box-footer">
+              <button class="btn btn-primary btn-sm" id="btn-copy-share-2" type="button" data-i18n="btnCopyShare2">复制这段文案</button>
+              <button class="btn btn-secondary btn-sm" id="btn-result-gallery" type="button" data-i18n="btnResultGallery">
+                浏览全部 16 型人格图鉴 →
+              </button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 5: 16-TYPE GALLERY ==================== -->
+      <section class="view view-gallery hidden" id="view-gallery">
+        <div class="gallery-header-card">
+          <div class="gallery-head-top">
+            <div>
+              <p class="eyebrow">KMTI COLLECTOR'S DEX</p>
+              <h1 data-i18n="galleryTitle">剑玉 16 型人格全图鉴</h1>
+              <p class="gallery-lead" data-i18n="galleryLead">
+                严格均衡收录 4 紫 · 4 蓝 · 4 黄 · 4 绿共 16 种原创剑玉人格。支持切换简洁人物与典藏立绘，点击任意卡片查看完整档案。
+              </p>
+            </div>
+            <div class="gallery-progress-box">
+              <span class="gp-label" data-i18n="galleryProgressLabel">我的图鉴解锁进度</span>
+              <strong class="gp-value" id="gallery-unlock-text">0 / 16</strong>
+              <button class="btn btn-primary btn-sm" id="btn-gallery-start" type="button" data-i18n="btnGalleryStart">
+                去测一发解锁新人格 →
+              </button>
+            </div>
+          </div>
+
+          <div class="gallery-toolbar">
+            <div class="filter-bar" id="gallery-filters">
+              <button class="filter-chip active" data-faction="all" data-i18n="filterAll" type="button">全部 (16)</button>
+              <button class="filter-chip" data-faction="plum" data-i18n="filterPlum" type="button">「玄」紫人 · 玄学钻研</button>
+              <button class="filter-chip" data-faction="teal" data-i18n="filterTeal" type="button">「稳」蓝人 · 宗师守序</button>
+              <button class="filter-chip" data-faction="amber" data-i18n="filterAmber" type="button">「花」黄人 · 街头花活</button>
+              <button class="filter-chip" data-faction="jade" data-i18n="filterJade" type="button">「佛」绿人 · 随缘养生</button>
+            </div>
+            <div class="art-mode-switch" id="gallery-art-switch" role="group" aria-label="切换图鉴展示模式">
+              <button class="art-mode-btn active" data-art-mode="avatar" data-i18n="artModeAvatarShort" type="button">简洁小人</button>
+              <button class="art-mode-btn" data-art-mode="scene" data-i18n="artModeSceneShort" type="button">场景立绘</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="gallery-grid" id="gallery-grid"></div>
+      </section>
+    </div>
+
+    <footer class="site-footer">
+      <p data-i18n-html="footerHTML"><strong>KMTI · 剑玉型人格测试</strong> ｜ 16 型原创剑玉人格企划（4紫 · 4蓝 · 4黄 · 4绿）｜ 零科学依据，纯属啃大嘛er 娱乐</p>
+    </footer>
+
+    <!-- Character Preview Modal -->
+    <div class="modal-backdrop hidden" id="char-modal" role="dialog" aria-modal="true" aria-labelledby="modal-char-name">
+      <div class="modal-dialog char-modal-dialog">
+        <button class="modal-close" id="modal-char-close" type="button" aria-label="关闭弹窗">✕</button>
+        <div class="modal-char-body" id="modal-char-body"></div>
+      </div>
+    </div>
+
+    <!-- Poster Preview & Save Modal -->
+    <div class="modal-backdrop hidden" id="poster-modal" role="dialog" aria-modal="true" aria-labelledby="poster-modal-title">
+      <div class="modal-dialog poster-modal-dialog">
+        <button class="modal-close" id="modal-poster-close" type="button" aria-label="关闭弹窗">✕</button>
+        <div class="poster-modal-head">
+          <h3 id="poster-modal-title" data-i18n="posterModalTitle">你的专属 9:16 鉴定海报已生成</h3>
+          <p data-i18n="posterModalSub">支持在「简洁小人版」与「典藏立绘版」间一键切换，手机端可长按保存发小红书 / 朋友圈。</p>
+          <div class="art-mode-switch poster-art-switch" id="poster-art-switch" role="group" aria-label="切换海报配图版本">
+            <button class="art-mode-btn active" data-art-mode="avatar" data-i18n="artModeAvatarPoster" type="button">简洁小人版</button>
+            <button class="art-mode-btn" data-art-mode="scene" data-i18n="artModeScenePoster" type="button">典藏立绘版</button>
+          </div>
+        </div>
+        <div class="poster-preview-stage">
+          <img id="poster-preview-img" src="" alt="KMTI 鉴定海报预览" />
+        </div>
+        <div class="poster-modal-actions">
+          <a class="btn btn-primary" id="btn-download-poster" download="KMTI-result.png" data-i18n="btnDownloadPoster">
+            ⬇ 保存高清海报 PNG
+          </a>
+          <button class="btn btn-secondary" id="btn-poster-copy-text" type="button" data-i18n="btnPosterCopyText">
+            📋 顺便复制小红书文案
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

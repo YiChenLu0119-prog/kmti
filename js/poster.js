@@ -1,0 +1,403 @@
+/* HTML5 Canvas — 一键生成 9:16 高清竖版 KMTI 鉴定海报 PNG（支持 简 / 繁 / EN） */
+
+import { getLocalizedBundle } from "../data/i18n.js";
+
+function loadImage(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function wrapText(ctx, text, maxWidth, isEnglish = false) {
+  if (isEnglish) {
+    const words = String(text).split(/\s+/);
+    const lines = [];
+    let line = "";
+    for (const word of words) {
+      const test = line ? `${line} ${word}` : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  // Mixed CJK + Latin tokenizer: keeps English words/numbers intact while wrapping CJK naturally
+  const tokens = String(text).match(/[A-Za-z0-9._+-]+|\s+|./gu) || [];
+  const lines = [];
+  let line = "";
+  for (const tok of tokens) {
+    const test = line + tok;
+    if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+      lines.push(line.trimEnd());
+      line = tok.trimStart();
+    } else {
+      line = test;
+    }
+  }
+  if (line.trim()) lines.push(line.trimEnd());
+  return lines;
+}
+
+export async function generatePosterDataUrl({
+  personality,
+  scores,
+  matchPct,
+  artMode = "avatar",
+  lang = "zh-CN",
+}) {
+  if (document.fonts && document.fonts.ready) {
+    try {
+      await document.fonts.ready;
+    } catch (_) {}
+  }
+
+  const bundle = getLocalizedBundle(lang);
+  const { ui, factions, axes } = bundle;
+  const isEn = bundle.lang === "en";
+  const isTC = bundle.lang === "zh-TW";
+  const p = bundle.personalities[personality.key] || personality;
+  const faction = factions[p.faction];
+
+  const W = 1080;
+  const H = 1920;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  const serifFont = isEn
+    ? '"Outfit", -apple-system, BlinkMacSystemFont, sans-serif'
+    : isTC
+      ? '"Noto Serif TC", "Noto Serif SC", "PingFang TC", "Songti TC", serif'
+      : '"Noto Serif SC", "Songti SC", "STSong", serif';
+  const sansFont = isTC
+    ? '"Outfit", "PingFang TC", "Noto Sans TC", -apple-system, sans-serif'
+    : '"Outfit", "PingFang SC", "Hiragino Sans GB", -apple-system, sans-serif';
+
+  // 1. Warm Washi Paper Background
+  ctx.fillStyle = "#F5EFE1";
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle architectural drafting grid
+  ctx.strokeStyle = "rgba(29, 26, 22, 0.045)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 48) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= H; y += 48) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  // Outer Poster Double Frame
+  const pad = 44;
+  drawRoundedRect(ctx, pad, pad, W - pad * 2, H - pad * 2, 36);
+  ctx.fillStyle = "#FCF8EE";
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#1D1A16";
+  ctx.stroke();
+
+  // Inner accent top ribbon
+  drawRoundedRect(ctx, pad + 18, pad + 18, W - (pad + 18) * 2, 118, 22);
+  ctx.fillStyle = faction.accent;
+  ctx.fill();
+
+  // Top Header Text
+  ctx.fillStyle = "#FCF8EE";
+  ctx.font = `800 ${isEn ? 28 : 32}px ${sansFont}`;
+  ctx.textBaseline = "middle";
+  ctx.fillText(ui.posterHeaderLeft, pad + 44, pad + 77);
+
+  ctx.textAlign = "right";
+  ctx.font = `700 22px ${sansFont}`;
+  ctx.fillStyle = "rgba(252, 248, 238, 0.9)";
+  ctx.fillText(ui.posterHeaderRight, W - pad - 44, pad + 77);
+  ctx.textAlign = "left";
+
+  // Faction badge & Rarity row
+  const metaY = 222;
+  const factionLabel = ui.factionBadge(faction.seal, faction.name);
+  ctx.font = `700 ${isEn ? 22 : 24}px ${sansFont}`;
+  const badgeW = Math.min(460, Math.max(220, Math.ceil(ctx.measureText(factionLabel).width) + 46));
+  drawRoundedRect(ctx, 84, metaY - 24, badgeW, 48, 24);
+  ctx.fillStyle = faction.accentSoft;
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = faction.accent;
+  ctx.stroke();
+
+  ctx.fillStyle = faction.accentDeep;
+  ctx.fillText(factionLabel, 107, metaY + 1, badgeW - 44);
+
+  ctx.textAlign = "right";
+  ctx.fillStyle = "#5C5347";
+  ctx.font = `700 ${isEn ? 22 : 24}px ${sansFont}`;
+  ctx.fillText(ui.posterMatchPrefix(p.rarity, matchPct), W - 84, metaY + 1);
+  ctx.textAlign = "left";
+
+  // Character Artwork Frame (Die-Cut Collectible Look)
+  const artSize = 540;
+  const artX = (W - artSize) / 2;
+  const artY = 270;
+
+  // Offset shadow behind frame
+  drawRoundedRect(ctx, artX + 12, artY + 12, artSize, artSize, 40);
+  ctx.fillStyle = faction.accent;
+  ctx.fill();
+
+  drawRoundedRect(ctx, artX, artY, artSize, artSize, 40);
+  ctx.fillStyle = "#F7F1E3";
+  ctx.fill();
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#1D1A16";
+  ctx.stroke();
+
+  const imgSrc = artMode === "scene" ? p.scene || p.image : p.avatar || p.image;
+  try {
+    const img = await loadImage(imgSrc);
+    ctx.save();
+    drawRoundedRect(ctx, artX + 5, artY + 5, artSize - 10, artSize - 10, 35);
+    ctx.clip();
+    ctx.drawImage(img, artX + 5, artY + 5, artSize - 10, artSize - 10);
+    ctx.restore();
+  } catch (_) {}
+
+  // Hanko Red/Faction Stamp on top-right corner of artwork
+  const stampX = artX + artSize - 66;
+  const stampY = artY + 66;
+  ctx.save();
+  ctx.translate(stampX, stampY);
+  ctx.rotate(-0.14);
+  drawRoundedRect(ctx, -42, -42, 84, 84, 16);
+  ctx.fillStyle = "#FCF8EE";
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#D94426";
+  ctx.stroke();
+  ctx.fillStyle = "#D94426";
+  ctx.font = isEn ? `900 28px ${sansFont}` : `900 44px ${serifFont}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(faction.seal, 0, isEn ? 1 : 3);
+  ctx.restore();
+  ctx.textAlign = "left";
+
+  // Code Pill overlapping bottom-center of portrait
+  const pillW = 240;
+  const pillH = 62;
+  const pillX = (W - pillW) / 2;
+  const pillY = artY + artSize - 31;
+  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 31);
+  ctx.fillStyle = "#1D1A16";
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#FCF8EE";
+  ctx.stroke();
+
+  ctx.fillStyle = "#FCF8EE";
+  ctx.font = `800 34px ${sansFont}`;
+  ctx.textAlign = "center";
+  ctx.fillText(p.code, W / 2, pillY + pillH / 2 + 2);
+
+  // Big Name & Subtitle (auto-scales gracefully for long English titles)
+  ctx.fillStyle = "#1D1A16";
+  let titleSize = isEn ? 64 : 74;
+  ctx.font = `900 ${titleSize}px ${serifFont}`;
+  while (titleSize > 44 && ctx.measureText(p.name).width > W - 180) {
+    titleSize -= 4;
+    ctx.font = `900 ${titleSize}px ${serifFont}`;
+  }
+  ctx.fillText(p.name, W / 2, 916);
+
+  ctx.fillStyle = faction.accent;
+  ctx.font = `700 ${isEn ? 22 : 24}px ${sansFont}`;
+  ctx.fillText(p.english, W / 2, 968);
+
+  // Tags Row (adaptive width so English tags never clip)
+  const tags = p.tags || [];
+  let tagFontSize = isEn ? 21 : 24;
+  const tagGap = 14;
+  let tagPad = isEn ? 32 : 42;
+  let tagWidths = [];
+  let totalTagW = 0;
+
+  while (tagFontSize >= 17) {
+    ctx.font = `700 ${tagFontSize}px ${sansFont}`;
+    tagWidths = tags.map((t) => ctx.measureText(`# ${t}`).width + tagPad);
+    totalTagW = tagWidths.reduce((a, b) => a + b, 0) + tagGap * Math.max(0, tags.length - 1);
+    if (totalTagW <= W - 168) break;
+    tagFontSize -= 2;
+    tagPad = Math.max(24, tagPad - 4);
+  }
+
+  let tx = (W - totalTagW) / 2;
+  const ty = 1002;
+  tags.forEach((t, i) => {
+    const tw = tagWidths[i];
+    drawRoundedRect(ctx, tx, ty, tw, 44, 22);
+    ctx.fillStyle = faction.accentSoft;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = faction.border;
+    ctx.stroke();
+    ctx.fillStyle = faction.accentDeep;
+    ctx.textAlign = "center";
+    ctx.fillText(`# ${t}`, tx + tw / 2, ty + 23);
+    tx += tw + tagGap;
+  });
+
+  ctx.textAlign = "left";
+
+  // Signature Verdict Quote Box
+  const quoteY = 1070;
+  const quoteW = W - 168;
+  ctx.font = isEn ? `700 25px ${sansFont}` : `600 29px ${serifFont}`;
+  const quoteLines = wrapText(ctx, ui.quoteWrap(p.tagline), quoteW - 64, isEn).slice(0, 3);
+  const quoteLineH = isEn ? 38 : 42;
+  const quoteH = 44 + quoteLines.length * quoteLineH;
+
+  drawRoundedRect(ctx, 84, quoteY, quoteW, quoteH, 24);
+  ctx.fillStyle = "#F5EFE1";
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = "rgba(29, 26, 22, 0.16)";
+  ctx.stroke();
+
+  // Left vertical bar
+  drawRoundedRect(ctx, 100, quoteY + 18, 8, quoteH - 36, 4);
+  ctx.fillStyle = faction.accent;
+  ctx.fill();
+
+  ctx.fillStyle = "#1D1A16";
+  quoteLines.forEach((line, idx) => {
+    ctx.fillText(line, 128, quoteY + 42 + idx * quoteLineH);
+  });
+
+  // 4-Axis Bars Section
+  const barsStartY = quoteY + quoteH + 34;
+  ctx.fillStyle = "#6B6155";
+  ctx.font = `700 22px ${sansFont}`;
+  ctx.fillText(ui.posterSpectrumHeading, 84, barsStartY);
+
+  const axisList = ["style", "grind", "social", "gear"];
+  axisList.forEach((axisId, i) => {
+    const axis = axes[axisId];
+    const pctRight = Math.max(8, Math.min(92, Math.round(scores[axisId] ?? 50)));
+    const pctLeft = 100 - pctRight;
+    const isLeftDominant = pctLeft >= pctRight;
+    const y = barsStartY + 46 + i * 68;
+
+    // Labels
+    ctx.font = `700 ${isEn ? 21 : 24}px ${sansFont}`;
+    ctx.fillStyle = isLeftDominant ? "#1D1A16" : "#8A8073";
+    ctx.textAlign = "left";
+    ctx.fillText(`${axis.leftLabel} · ${axis.leftName} ${pctLeft}%`, 84, y);
+
+    ctx.fillStyle = !isLeftDominant ? "#1D1A16" : "#8A8073";
+    ctx.textAlign = "right";
+    ctx.fillText(`${pctRight}% ${axis.rightName} · ${axis.rightLabel}`, W - 84, y);
+
+    // Track
+    const trackX = 84;
+    const trackY = y + 19;
+    const trackW = W - 168;
+    const trackH = 18;
+    drawRoundedRect(ctx, trackX, trackY, trackW, trackH, 9);
+    ctx.fillStyle = "#E8DFCD";
+    ctx.fill();
+
+    // Fill from center or left
+    const markerX = trackX + (trackW * pctRight) / 100;
+    const fillStart = Math.min(trackX + trackW / 2, markerX);
+    const fillWidth = Math.max(12, Math.abs(markerX - (trackX + trackW / 2)));
+    drawRoundedRect(ctx, fillStart, trackY, fillWidth, trackH, 9);
+    ctx.fillStyle = faction.accent;
+    ctx.fill();
+
+    // Center tick
+    ctx.fillStyle = "#FCF8EE";
+    ctx.fillRect(trackX + trackW / 2 - 2, trackY, 4, trackH);
+
+    // Wooden bead marker
+    ctx.beginPath();
+    ctx.arc(markerX, trackY + trackH / 2, 13, 0, Math.PI * 2);
+    ctx.fillStyle = "#FCF8EE";
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#1D1A16";
+    ctx.stroke();
+  });
+
+  ctx.textAlign = "left";
+
+  // Bottom Prescription Strip (Signature Trick + Gear) — anchored safely above footer
+  const rxY = Math.min(barsStartY + 332, H - 266);
+  drawRoundedRect(ctx, 84, rxY, W - 168, 118, 22);
+  ctx.fillStyle = faction.accentSoft;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = faction.border;
+  ctx.stroke();
+
+  ctx.fillStyle = faction.accentDeep;
+  ctx.font = `800 ${isEn ? 20 : 22}px ${sansFont}`;
+  const labelW = Math.max(
+    ctx.measureText(ui.rxTrickLabel).width,
+    ctx.measureText(ui.rxGearLabel).width
+  );
+  const rxValX = Math.ceil(112 + labelW + 24);
+  ctx.fillText(ui.rxTrickLabel, 112, rxY + 38);
+  ctx.fillText(ui.rxGearLabel, 112, rxY + 82);
+
+  ctx.fillStyle = "#1D1A16";
+  ctx.font = `600 ${isEn ? 22 : 24}px ${sansFont}`;
+  const rxMaxW = W - 84 - 28 - rxValX;
+  ctx.fillText(p.signatureTrick, rxValX, rxY + 38, rxMaxW);
+  ctx.fillText(p.signatureGear, rxValX, rxY + 82, rxMaxW);
+
+  // Footer
+  const footerY = H - 96;
+  ctx.strokeStyle = "rgba(29, 26, 22, 0.14)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(84, footerY - 34);
+  ctx.lineTo(W - 84, footerY - 34);
+  ctx.stroke();
+
+  ctx.fillStyle = "#1D1A16";
+  ctx.font = `800 ${isEn ? 24 : 26}px ${sansFont}`;
+  ctx.fillText(ui.posterFooterLeft, 84, footerY);
+
+  ctx.fillStyle = "#6B6155";
+  ctx.font = `600 ${isEn ? 20 : 22}px ${sansFont}`;
+  ctx.textAlign = "right";
+  ctx.fillText(ui.posterFooterRight, W - 84, footerY);
+
+  return canvas.toDataURL("image/png");
+}
