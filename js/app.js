@@ -17,7 +17,7 @@ const OPTION_LETTERS = ["A", "B", "C", "D"];
 
 const UMAMI_COUNTER_CONFIG = {
   apiBase: "https://cloud.umami.is/analytics/us/api",
-  shareSlug: "", // populated with Umami Cloud Share URL slug
+  shareSlug: "eimxx3vxkihgOEJ9",
   launchTimestamp: Date.UTC(2026, 11, 1), // 2026-12-01 UTC
 };
 
@@ -248,13 +248,10 @@ async function fetchGlobalTesterCount() {
       signal: controller?.signal,
     });
     if (!metricsRes.ok) return null;
-    const raw = await metricsRes.json();
-    const rows = Array.isArray(raw) ? raw : raw?.data;
+    const rows = await metricsRes.json();
     if (!Array.isArray(rows)) return null;
-    const hit = rows.find(
-      (item) => item && (item.x === "quiz_complete" || item.name === "quiz_complete")
-    );
-    const remoteCount = hit ? Number(hit.y ?? hit.value ?? hit.count) : 0;
+    const hit = rows.find((item) => item?.x === "quiz_complete");
+    const remoteCount = hit ? hit.y : 0;
     if (!Number.isSafeInteger(remoteCount) || remoteCount < 0) return null;
 
     state.testerCount = remoteCount;
