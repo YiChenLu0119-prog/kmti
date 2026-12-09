@@ -379,9 +379,9 @@ export const MILESTONE_QUIPS_ZH_TW = [
   { maxRatio: 0.17, text: "膝蓋微屈，熱身中…" },
   { maxRatio: 0.36, text: "正在掃描你的做招審美與練球節奏…" },
   { maxRatio: 0.56, text: "動態題庫已啟動：正在針對你的臨界維度精準追問…" },
-  { maxRatio: 0.76, text: "正在捕捉你的隱藏劍玉圈高梗 IP 訊號…" },
-  { maxRatio: 0.90, text: "你的 4 字母劍玉人格和專屬 IP 快顯形了…" },
-  { maxRatio: 1.01, text: "終極四維校準！馬上揭曉你的四字母代號 + 有梗 IP…" },
+  { maxRatio: 0.76, text: "正在捕捉你的專屬劍玉角色特徵…" },
+  { maxRatio: 0.90, text: "你的 4 字母劍玉人格和專屬角色快顯形了…" },
+  { maxRatio: 1.01, text: "終極四維校準！馬上揭曉你的四字母人格與專屬角色…" },
 ];
 
 export const QUESTIONS_ZH_TW = [

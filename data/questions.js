@@ -14,9 +14,9 @@ export const MILESTONE_QUIPS = [
   { maxRatio: 0.17, text: "膝盖微屈，热身中…" },
   { maxRatio: 0.36, text: "正在扫描你的做招审美与练球节奏…" },
   { maxRatio: 0.56, text: "动态题库已启动：正在针对你的临界维度精准追问…" },
-  { maxRatio: 0.76, text: "正在捕捉你的隐藏剑玉圈高梗 IP 信号…" },
-  { maxRatio: 0.90, text: "你的 4 字母剑玉人格和专属 IP 快显形了…" },
-  { maxRatio: 1.01, text: "终极四维校准！马上揭晓你的四字母代号 + 有梗 IP…" },
+  { maxRatio: 0.76, text: "正在捕捉你的专属剑玉角色特征…" },
+  { maxRatio: 0.90, text: "你的 4 字母剑玉人格和专属角色快显形了…" },
+  { maxRatio: 1.01, text: "终极四维校准！马上揭晓你的四字母人格与专属角色…" },
 ];
 
 /**

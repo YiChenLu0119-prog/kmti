@@ -379,9 +379,9 @@ export const MILESTONE_QUIPS_EN = [
   { maxRatio: 0.17, text: "Bending knees, warming up…" },
   { maxRatio: 0.36, text: "Scanning your trick compass & session rhythm…" },
   { maxRatio: 0.56, text: "Adaptive engine active: sharpening your closest axes…" },
-  { maxRatio: 0.76, text: "Detecting hidden kendama meme IP signals…" },
-  { maxRatio: 0.90, text: "Your 4-letter KMTI code & bonus IPs are locking in…" },
-  { maxRatio: 1.01, text: "Final 4-axis calibration! Unveiling your type + IPs…" },
+  { maxRatio: 0.76, text: "Matching your signature kendama characters…" },
+  { maxRatio: 0.90, text: "Your 4-letter KMTI type & characters are locking in…" },
+  { maxRatio: 1.01, text: "Final 4-axis calibration! Unveiling your type & cast…" },
 ];
 
 export const QUESTIONS_EN = [

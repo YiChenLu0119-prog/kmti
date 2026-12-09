@@ -942,25 +942,37 @@ img {
   color: var(--ink-soft);
 }
 
-.faction-avatars {
+.faction-code-matrix {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.faction-code-tile {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 6px;
-}
-
-.faction-mini-avatar {
-  width: 100%;
-  aspect-ratio: 1 / 1;
+  padding: 8px 10px;
   border-radius: 12px;
-  border: 1.5px solid rgba(29, 26, 22, 0.16);
-  background: var(--bg-avatar);
-  object-fit: contain;
-  padding: 2px;
-  transition: transform 0.18s ease;
+  border: 1.6px solid rgba(29, 26, 22, 0.22);
+  background: var(--bg-paper);
 }
 
-.faction-card:hover .faction-mini-avatar {
-  transform: translateY(-2px);
+.faction-code-tile strong {
+  font-family: var(--font-sans);
+  font-size: 0.94rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.faction-code-tile span {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .faction-card h3 {
@@ -1594,14 +1606,18 @@ img {
   left: 50%;
   bottom: -18px;
   transform: translateX(-50%);
-  padding: 6px 24px;
+  padding: 6px 18px;
   border-radius: 999px;
   background: var(--ink);
   color: var(--bg-card);
   border: 3px solid var(--bg-card);
-  font-size: 1.15rem;
+  font-size: 0.96rem;
   font-weight: 900;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   box-shadow: 0 6px 14px rgba(29, 26, 22, 0.22);
 }
 
@@ -1636,25 +1652,54 @@ img {
 }
 
 .result-kicker {
-  margin: 0 0 4px;
+  margin: 0 0 6px;
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--ink-soft);
 }
 
+.result-code-hero-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.result-big-code {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 18px;
+  border-radius: 16px;
+  border: 2.5px solid var(--ink);
+  background: var(--res-accent);
+  color: #fcf8ee;
+  font-family: var(--font-sans);
+  font-size: clamp(1.7rem, 3.2vw, 2.35rem);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.result-title-stack {
+  min-width: 0;
+}
+
 .result-name {
   margin: 0;
   font-family: var(--font-serif);
-  font-size: clamp(2.1rem, 4vw, 3.1rem);
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
   font-weight: 900;
   line-height: 1.15;
 }
 
 .result-english {
-  margin: 4px 0 14px;
-  font-size: 0.86rem;
+  margin: 2px 0 0;
+  font-size: 0.82rem;
   font-weight: 800;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   color: var(--res-accent);
   text-transform: uppercase;
 }
@@ -2168,14 +2213,35 @@ img {
   }
 }
 
-.compat-avatar {
+.compat-code-badge {
   flex-shrink: 0;
   width: 84px;
   height: 84px;
-  border-radius: 16px;
-  border: 2px solid var(--ink);
-  background: var(--bg-avatar);
-  object-fit: contain;
+  border-radius: 18px;
+  border: 2.2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.compat-code-badge strong {
+  font-family: var(--font-sans);
+  font-size: 1.14rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.compat-code-badge span {
+  font-family: var(--font-serif);
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: #fcf8ee;
 }
 
 .compat-badge {
@@ -2481,6 +2547,167 @@ img {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* Pure Typographic 16-Type 4-Letter Gallery Card (Zero Character Image) */
+.dex-type-card {
+  gap: 10px;
+  padding: 16px;
+}
+
+.dex-type-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--ink);
+}
+
+.dex-type-code-lg {
+  font-family: var(--font-sans);
+  font-size: 1.55rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.dex-type-poles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dex-type-pole-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border: 1.3px solid rgba(29, 26, 22, 0.2);
+  background: var(--bg-paper);
+  color: var(--ink);
+}
+
+.dex-type-ips {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1.4px dashed rgba(29, 26, 22, 0.16);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.dex-type-ip-chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 800;
+  background: var(--bg-paper);
+  border: 1.2px solid rgba(29, 26, 22, 0.22);
+  color: var(--ink);
+}
+
+/* Pure Typographic 4-Letter Dossier Modal */
+.modal-type-dossier {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-type-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  border: 2.2px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.modal-type-code-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.modal-type-bigcode {
+  font-family: var(--font-sans);
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1;
+}
+
+.modal-type-ip-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-type-ip-label {
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+}
+
+.modal-type-ip-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.modal-type-ip-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  border: 1.8px solid var(--ink);
+  background: var(--bg-paper);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .modal-type-ip-mini:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+}
+
+.modal-type-ip-mini img {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  border: 1.5px solid var(--ink);
+  background: var(--bg-avatar);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.modal-type-ip-mini strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.modal-type-ip-mini span {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
 }
 
 /* ==================== MODALS & TOAST ==================== */
@@ -3176,8 +3403,8 @@ img {
   }
 
   .code-pill {
-    padding: 5px 18px;
-    font-size: 0.98rem;
+    padding: 5px 14px;
+    font-size: 0.84rem;
     bottom: -15px;
   }
 
@@ -3195,14 +3422,26 @@ img {
     font-size: 0.8rem;
   }
 
+  .result-code-hero-row {
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .result-big-code {
+    padding: 6px 13px;
+    font-size: 1.48rem;
+    border-radius: 13px;
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
   .result-name {
-    font-size: 1.85rem;
+    font-size: 1.58rem;
   }
 
   .result-english {
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
-    margin-bottom: 10px;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    margin-bottom: 0;
   }
 
   .result-letter-bar {
@@ -3361,9 +3600,46 @@ img {
     box-shadow: 4px 4px 0 var(--ink);
   }
 
-  .compat-avatar {
+  .compat-code-badge {
     width: 68px;
     height: 68px;
+    border-radius: 14px;
+  }
+
+  .compat-code-badge strong {
+    font-size: 0.98rem;
+  }
+
+  .dex-type-card {
+    padding: 11px;
+    gap: 7px;
+  }
+
+  .dex-type-banner {
+    padding: 8px 9px;
+    border-radius: 11px;
+    gap: 4px;
+  }
+
+  .dex-type-code-lg {
+    font-size: 1.06rem;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .dex-type-banner .dex-faction-tag {
+    font-size: 0.61rem;
+    white-space: nowrap;
+  }
+
+  .dex-type-pole-pill,
+  .dex-type-ip-chip {
+    font-size: 0.66rem;
+    padding: 2px 6px;
+  }
+
+  .modal-type-ip-row {
+    grid-template-columns: 1fr;
   }
 
   .share-box-footer .btn {

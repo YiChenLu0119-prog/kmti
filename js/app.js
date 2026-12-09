@@ -61,7 +61,7 @@ const state = {
   activeResult: null, // { key, scores, matchPct, quizMode, questionCount, isSharedPreview, matchedIps, activeIpId, shadowInfo }
   openCharModalKey: null,
   openIpModalId: null,
-  galleryTab: "types", // types (16) | ips (23)
+  galleryTab: "ips", // ips (23 illustrated characters) | types (16 pure four-letter codes)
   galleryFilter: "all",
   resultArtMode: "avatar", // avatar | scene
   galleryArtMode: "avatar", // avatar | scene
@@ -141,6 +141,7 @@ const els = {
   resultFactionPill: document.getElementById("result-faction-pill"),
   resultRarity: document.getElementById("result-rarity"),
   resultMatch: document.getElementById("result-match"),
+  resultBigCode: document.getElementById("result-big-code"),
   resultName: document.getElementById("result-name"),
   resultEnglish: document.getElementById("result-english"),
   resultLetterBar: document.getElementById("result-letter-bar"),
@@ -550,7 +551,7 @@ function switchView(nextView, { updateHash = true, scrollTop = true } = {}) {
 
 /* ==================== HOME RENDER ==================== */
 function renderHome() {
-  const { ui, factions, personalities, personalityOrder } = B();
+  const { ui, factions, personalities, memeIps } = B();
 
   // Floating 4-faction sample tags under hero banner
   if (els.heroFloatingTags) {
@@ -568,40 +569,37 @@ function renderHome() {
       .join("");
   }
 
-  // Interactive Sticker Marquee (all 16 balanced types x2 for seamless loop)
-  const loopKeys = [...personalityOrder, ...personalityOrder];
-  els.heroMarquee.innerHTML = loopKeys
-    .map((key) => {
-      const p = personalities[key];
-      const f = factions[p.faction];
+  // Interactive Sticker Marquee (all 23 illustrated kendama characters x2 for seamless loop)
+  const loopIps = [...memeIps, ...memeIps];
+  els.heroMarquee.innerHTML = loopIps
+    .map((ip) => {
+      const f = factions[ip.faction];
       return `
-        <button class="sticker-chip" type="button" data-preview-key="${p.key}">
-          <img src="${p.avatar}" alt="${p.name}" />
+        <button class="sticker-chip" type="button" data-preview-ip="${ip.id}">
+          <img src="${ip.avatar}" alt="${ip.name}" />
           <span class="sticker-chip-meta">
-            <span class="sticker-chip-code" style="color:${f.accentDeep}">${p.code}</span>
-            <span class="sticker-chip-name">${p.name}</span>
+            <span class="sticker-chip-code" style="color:${f.accentDeep}">${ip.code}</span>
+            <span class="sticker-chip-name">${ip.name}</span>
           </span>
         </button>
       `;
     })
     .join("");
 
-  // 4 MBTI Factions Overview (4 Purple · 4 Blue · 4 Yellow · 4 Green)
+  // 4 MBTI Factions Overview — Pure 4-Letter Typographic Matrix (Zero Character Images)
   const factionIds = ["plum", "teal", "amber", "jade"];
   els.homeFactionGrid.innerHTML = factionIds
     .map((fid) => {
       const f = factions[fid];
-      const avatars = f.codes
+      const codeTiles = f.codes
         .map((k) => {
           const p = personalities[k];
-          return `<img class="faction-mini-avatar" src="${p.avatar}" alt="${p.name}" title="${p.code} · ${p.name}" />`;
-        })
-        .join("");
-      const pills = f.codes
-        .map((k) => {
-          const p = personalities[k];
-          const pillText = state.lang === "en" ? p.code : `${p.code} ${p.name}`;
-          return `<span style="background:${f.accentSoft};color:${f.accentDeep}" title="${p.name}">${pillText}</span>`;
+          return `
+            <div class="faction-code-tile" style="background:${f.accentSoft};border-color:${f.border}">
+              <strong style="color:${f.accentDeep}">${p.code}</strong>
+              <span>${p.name}</span>
+            </div>
+          `;
         })
         .join("");
       return `
@@ -610,10 +608,9 @@ function renderHome() {
             <span class="faction-seal-mini" style="background:${f.accent}">${f.seal}</span>
             <span class="faction-count">${ui.factionCountSuffix}</span>
           </div>
-          <div class="faction-avatars">${avatars}</div>
           <h3>${f.name}</h3>
           <p>${f.tagline}</p>
-          <div class="faction-code-pills">${pills}</div>
+          <div class="faction-code-matrix">${codeTiles}</div>
         </article>
       `;
     })
@@ -1161,10 +1158,11 @@ function updateResultArtwork() {
   const activeIp = getActiveMemeIp(state.activeResult);
   const isScene = state.resultArtMode === "scene";
   const src = isScene
-    ? activeIp?.scene || p.scene
-    : activeIp?.avatar || p.avatar;
+    ? activeIp?.scene || MEME_IPS[0].scene
+    : activeIp?.avatar || MEME_IPS[0].avatar;
   els.resultImage.src = src;
-  els.resultImage.alt = ui.resultImgAlt(activeIp?.name || p.name, p.code, isScene);
+  els.resultImage.alt = ui.resultImgAlt(activeIp?.name || p.name, activeIp?.code || p.code, isScene);
+  els.resultCode.textContent = activeIp ? ui.resultIpPortraitCaption(activeIp.code, activeIp.name) : p.code;
   els.resultDiecutFrame.classList.toggle("is-scene", isScene);
   syncArtSwitch(els.resultArtSwitch, state.resultArtMode);
 }
@@ -1192,7 +1190,9 @@ function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
   els.resultRibbonBadge.textContent = ui.resultRibbonRight;
   updateResultArtwork();
   els.resultHanko.textContent = faction.seal;
-  els.resultCode.textContent = p.code;
+  if (els.resultBigCode) {
+    els.resultBigCode.textContent = p.code;
+  }
   els.resultFactionPill.textContent = ui.factionBadge(faction.seal, faction.name);
   els.resultRarity.textContent = p.rarity;
   els.resultMatch.textContent = resultObj.isSharedPreview
@@ -1244,10 +1244,15 @@ function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
   els.resultShareText.textContent = buildDynamicShareText(p, state.activeResult);
 
   const partner = personalities[p.bestPartner.key];
+  const partnerF = factions[partner.faction];
   const nemesis = personalities[p.nemesis.key];
+  const nemesisF = factions[nemesis.faction];
   els.resultCompatGrid.innerHTML = `
     <button class="compat-card" type="button" data-preview-key="${partner.key}">
-      <img class="compat-avatar" src="${partner.avatar}" alt="${partner.name}" />
+      <div class="compat-code-badge" style="background:${partnerF.accentSoft};color:${partnerF.accentDeep}">
+        <strong>${partner.code}</strong>
+        <span style="background:${partnerF.accent}">${partnerF.seal}</span>
+      </div>
       <div class="compat-info">
         <span class="compat-badge partner">${ui.compatPartnerBadge}</span>
         <h4>${ui.nameCodePair(partner.name, partner.code)}</h4>
@@ -1255,7 +1260,10 @@ function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
       </div>
     </button>
     <button class="compat-card" type="button" data-preview-key="${nemesis.key}">
-      <img class="compat-avatar" src="${nemesis.avatar}" alt="${nemesis.name}" />
+      <div class="compat-code-badge" style="background:${nemesisF.accentSoft};color:${nemesisF.accentDeep}">
+        <strong>${nemesis.code}</strong>
+        <span style="background:${nemesisF.accent}">${nemesisF.seal}</span>
+      </div>
       <div class="compat-info">
         <span class="compat-badge nemesis">${ui.compatNemesisBadge}</span>
         <h4>${ui.nameCodePair(nemesis.name, nemesis.code)}</h4>
@@ -1270,7 +1278,17 @@ function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
   switchView("result", { updateHash: false, scrollTop });
 }
 
-/* ==================== GALLERY: 16 FOUR-LETTER TYPES & 23 MEME IPs ==================== */
+/* ==================== GALLERY: 23 CHARACTERS & 16 FOUR-LETTER TYPES ==================== */
+function getFourLetterPoles(code, axes) {
+  return AXIS_IDS.map((axisId, i) => {
+    const ch = code[i];
+    const ax = axes[axisId];
+    const isLeft = ch === ax.leftLabel;
+    const shortName = isLeft ? ax.leftShort || ax.leftName : ax.rightShort || ax.rightName;
+    return `${ch} ${shortName}`;
+  });
+}
+
 function syncGalleryTabsUI() {
   const { ui, memeIps, personalityOrder } = B();
   els.galleryModeTabs?.querySelectorAll("[data-gallery-tab]").forEach((btn) => {
@@ -1283,10 +1301,12 @@ function syncGalleryTabsUI() {
     const count = state.galleryTab === "ips" ? memeIps.length : personalityOrder.length;
     allChip.textContent = ui.filterAll.replace(/\(\d+\)/, `(${count})`);
   }
+  // Art mode switch applies only to the 23 illustrated characters tab (16 types are pure typographic)
+  els.galleryArtSwitch?.classList.toggle("hidden", state.galleryTab !== "ips");
 }
 
 function renderGallery() {
-  const { ui, factions, personalities, memeIps, personalityOrder } = B();
+  const { ui, factions, axes, personalities, memeIps, personalityOrder } = B();
   const filter = state.galleryFilter;
   const isScene = state.galleryArtMode === "scene";
   syncGalleryTabsUI();
@@ -1317,6 +1337,7 @@ function renderGallery() {
     return;
   }
 
+  // Pure Typographic 16 Four-Letter Types (Zero Images — Paired with 1–2 Signature Characters)
   const keys = personalityOrder.filter((k) => {
     if (filter === "all") return true;
     return personalities[k].faction === filter;
@@ -1327,25 +1348,30 @@ function renderGallery() {
       const p = personalities[key];
       const f = factions[p.faction];
       const isUnlocked = state.unlocked.has(key);
-      const artSrc = isScene ? p.scene : p.avatar;
+      const poleLabels = getFourLetterPoles(p.code, axes);
+      const matched = matchMemeIps(p.defaultScores, MEME_IPS)
+        .map((m) => memeIps.find((item) => item.id === m.id))
+        .filter(Boolean);
 
       return `
-        <button
-          class="dex-card"
-          type="button"
-          data-dex-key="${key}"
-        >
-          <div class="dex-img-wrap ${isScene ? "is-scene" : ""}">
-            <img src="${artSrc}" alt="${p.name}" loading="lazy" />
+        <button class="dex-card dex-type-card" type="button" data-dex-key="${key}">
+          <div class="dex-type-banner" style="background:${f.accentSoft}">
+            <span class="dex-type-code-lg" style="color:${f.accentDeep}">${p.code}</span>
+            <span class="dex-faction-tag" style="color:${f.accentDeep}">${ui.factionBadge(f.seal, f.shortName)}</span>
             ${isUnlocked ? `<span class="dex-unlocked-stamp">${ui.dexUnlockedStamp}</span>` : ""}
           </div>
-          <div class="dex-code-row">
-            <span class="dex-code" style="background:${f.accent}">${p.code}</span>
-            <span class="dex-faction-tag" style="color:${f.accentDeep}">${ui.factionBadge(f.seal, f.shortName)}</span>
+          <div class="dex-type-poles">
+            ${poleLabels.map((lbl) => `<span class="dex-type-pole-pill">${lbl}</span>`).join("")}
           </div>
-          <h3 class="dex-name">${p.name}</h3>
-          <p class="dex-english">${p.english}</p>
+          <div>
+            <h3 class="dex-name">${p.name}</h3>
+            <p class="dex-english">${p.english}</p>
+          </div>
           <p class="dex-tagline">${p.tagline}</p>
+          <div class="dex-type-ips">
+            <span>${ui.galleryTypeMatchedLabel}：</span>
+            ${matched.map((ip) => `<span class="dex-type-ip-chip">${ip.name}</span>`).join("")}
+          </div>
         </button>
       `;
     })
@@ -1412,9 +1438,9 @@ function openIpModal(ipId, { silent = false } = {}) {
   });
 }
 
-/* ==================== CHARACTER PREVIEW MODAL ==================== */
+/* ==================== 4-LETTER ARCHETYPE DOSSIER MODAL (PURE TYPOGRAPHIC + 1–2 PAIRED CHARACTERS) ==================== */
 function openCharModal(key, { silent = false } = {}) {
-  const { ui, factions, personalities } = B();
+  const { ui, factions, axes, personalities, memeIps } = B();
   const p = personalities[key];
   if (!p) return;
   if (!silent) soundFX.playWoodClick(510);
@@ -1422,64 +1448,79 @@ function openCharModal(key, { silent = false } = {}) {
   state.openCharModalKey = key;
 
   const f = factions[p.faction];
-  const initMode = state.galleryArtMode;
-  const initIsScene = initMode === "scene";
+  const poleLabels = getFourLetterPoles(p.code, axes);
+  const matched = matchMemeIps(p.defaultScores, MEME_IPS)
+    .map((m) => memeIps.find((item) => item.id === m.id))
+    .filter(Boolean);
+
   els.modalCharBody.innerHTML = `
-    <div class="modal-char-grid">
-      <div class="modal-art-col">
-        <img class="modal-char-art ${initIsScene ? "is-scene" : ""}" id="modal-char-img" src="${initIsScene ? p.scene : p.avatar}" alt="${p.name}" />
-        <div class="art-mode-switch modal-art-switch" id="modal-art-switch" role="group" aria-label="${ui.modalArtSwitchAria}">
-          <button class="art-mode-btn ${!initIsScene ? "active" : ""}" data-art-mode="avatar" type="button">${ui.artModeAvatarShort}</button>
-          <button class="art-mode-btn ${initIsScene ? "active" : ""}" data-art-mode="scene" type="button">${ui.artModeScene}</button>
+    <div class="modal-type-dossier">
+      <div class="modal-type-banner" style="background:${f.accentSoft}">
+        <div class="modal-type-code-group">
+          <span class="modal-type-bigcode" style="color:${f.accentDeep}">${p.code}</span>
+          <div>
+            <h2 id="modal-char-name" style="margin:0;font-family:var(--font-serif);font-size:1.55rem;line-height:1.15;">${p.name}</h2>
+            <p style="margin:2px 0 0;font-size:0.78rem;font-weight:800;letter-spacing:0.12em;color:${f.accent};text-transform:uppercase;">${p.english}</p>
+          </div>
         </div>
-        <div style="display:flex;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap;">
-          <span class="dex-code" style="background:${f.accent}">${p.code}</span>
-          <span class="metric-pill" style="background:${f.accentSoft};border-color:${f.border};color:${f.accentDeep}">
-            ${ui.factionBadge(f.seal, f.name)}
-          </span>
+        <span class="metric-pill" style="background:${f.accent};border-color:${f.accent};color:#fcf8ee">
+          ${ui.factionBadge(f.seal, f.name)}
+        </span>
+      </div>
+
+      <div class="dex-type-poles">
+        ${poleLabels.map((lbl) => `<span class="dex-type-pole-pill">${lbl}</span>`).join("")}
+        <span class="dex-type-pole-pill" style="color:var(--ink-muted)">${p.rarity}</span>
+      </div>
+
+      <p class="modal-char-quote" style="border-left:4px solid ${f.accent};margin:0">${ui.quoteWrap(p.tagline)}</p>
+      <p class="modal-char-desc" style="margin:0">${p.detail}</p>
+
+      <div class="modal-type-ip-section">
+        <span class="modal-type-ip-label">${ui.memeIpHeading}</span>
+        <div class="modal-type-ip-row">
+          ${matched
+            .map(
+              (ip) => `
+                <button class="modal-type-ip-mini" type="button" data-modal-jump-ip="${ip.id}">
+                  <img src="${ip.avatar}" alt="${ip.name}" />
+                  <div>
+                    <strong>${ip.code} · ${ip.name}</strong>
+                    <span>${ip.quip}</span>
+                  </div>
+                </button>
+              `
+            )
+            .join("")}
         </div>
       </div>
-      <div class="modal-char-info">
-        <p class="eyebrow">${p.rarity}</p>
-        <h2 id="modal-char-name">${p.name}</h2>
-        <p class="modal-char-sub" style="color:${f.accent}">${p.english}</p>
-        <p class="modal-char-quote" style="border-left:4px solid ${f.accent}">${ui.quoteWrap(p.tagline)}</p>
-        <p class="modal-char-desc">${p.detail}</p>
-        <div class="prescription-box" style="background:${f.accentSoft};border-color:${f.border}">
-          <div class="rx-row">
-            <span class="rx-label" style="background:${f.accent}">${ui.rxTrickLabel}</span>
-            <span class="rx-value">${p.signatureTrick}</span>
-          </div>
-          <div class="rx-row">
-            <span class="rx-label" style="background:${f.accent}">${ui.rxGearLabel}</span>
-            <span class="rx-value">${p.signatureGear}</span>
-          </div>
+
+      <div class="prescription-box" style="background:${f.accentSoft};border-color:${f.border}">
+        <div class="rx-row">
+          <span class="rx-label" style="background:${f.accent}">${ui.rxTrickLabel}</span>
+          <span class="rx-value">${p.signatureTrick}</span>
         </div>
-        <div class="modal-char-actions">
-          <button class="btn btn-primary btn-sm" id="modal-open-full" type="button">
-            ${ui.modalOpenFull}
-          </button>
-          <button class="btn btn-secondary btn-sm" id="modal-start-test" type="button">
-            ${ui.modalStartTest}
-          </button>
+        <div class="rx-row">
+          <span class="rx-label" style="background:${f.accent}">${ui.rxGearLabel}</span>
+          <span class="rx-value">${p.signatureGear}</span>
         </div>
+      </div>
+
+      <div class="modal-char-actions">
+        <button class="btn btn-primary btn-sm" id="modal-open-full" type="button">
+          ${ui.modalOpenFull}
+        </button>
+        <button class="btn btn-secondary btn-sm" id="modal-start-test" type="button">
+          ${ui.modalStartTest}
+        </button>
       </div>
     </div>
   `;
 
   els.charModal.classList.remove("hidden");
 
-  const modalSwitch = document.getElementById("modal-art-switch");
-  const modalImg = document.getElementById("modal-char-img");
-  modalSwitch?.addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-art-mode]");
-    if (!btn || !modalImg) return;
-    const mode = btn.dataset.artMode;
-    const isScene = mode === "scene";
-    soundFX.playWoodClick(isScene ? 560 : 480);
-    modalImg.src = isScene ? p.scene : p.avatar;
-    modalImg.classList.toggle("is-scene", isScene);
-    syncArtSwitch(modalSwitch, mode);
+  els.modalCharBody.querySelectorAll("[data-modal-jump-ip]").forEach((btn) => {
+    btn.addEventListener("click", () => openIpModal(btn.dataset.modalJumpIp));
   });
 
   document.getElementById("modal-open-full")?.addEventListener("click", () => {
@@ -1670,6 +1711,11 @@ function bindEvents() {
 
   // Home Marquee & Faction clicks
   els.heroMarquee.addEventListener("click", (e) => {
+    const ipBtn = e.target.closest("[data-preview-ip]");
+    if (ipBtn) {
+      openIpModal(ipBtn.dataset.previewIp);
+      return;
+    }
     const btn = e.target.closest("[data-preview-key]");
     if (btn) openCharModal(btn.dataset.previewKey);
   });
@@ -1678,6 +1724,7 @@ function bindEvents() {
     const card = e.target.closest("[data-jump-faction]");
     if (!card) return;
     soundFX.playWoodClick(500);
+    state.galleryTab = "types";
     state.galleryFilter = card.dataset.jumpFaction;
     updateFilterChips();
     renderGallery();

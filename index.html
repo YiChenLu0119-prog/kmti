@@ -7,9 +7,9 @@
     <meta
       id="meta-description"
       name="description"
-      content="KMTI 3.0 剑玉型人格测试 — 8字母正交四维体系（E/I · T/F · G/C · P/B），支持 18 题轻量速测与 36 题完整精准量表，16 种正面剑玉人格 +「你可能是」有梗剑玉 IP 匹配与一键 9:16 鉴定海报。"
+      content="KMTI 剑玉型人格测试 — 8字母四维体系（E/I · T/F · G/C · P/B），支持 18 题轻量动态测与 36 题完整精准量表，16 型四字母人格 + 23 位剑玉角色动态匹配与一键 9:16 鉴定海报。"
     />
-    <title>KMTI 3.0 · 剑玉型人格测试 | 8字母真·剑玉圈 MBTI</title>
+    <title>KMTI · 剑玉型人格测试 | 8字母真·剑玉圈 MBTI</title>
     <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -57,7 +57,7 @@
             <button class="lang-btn" data-lang="en" type="button">EN</button>
           </div>
           <button class="nav-pill" id="nav-gallery" type="button">
-            <span data-i18n="navGallery">16 型图鉴</span>
+            <span data-i18n="navGallery">角色与人格</span>
             <span class="unlock-pill" id="nav-unlock-count">0/16</span>
           </button>
           <button
@@ -92,7 +92,7 @@
           <div class="hero-grid">
             <div class="hero-copy">
               <div class="eyebrow-row">
-                <span class="eyebrow-badge">KMTI 3.0 · KENDAMA TYPE INDICATOR</span>
+                <span class="eyebrow-badge">KMTI · KENDAMA TYPE INDICATOR</span>
                 <span class="eyebrow-note" data-i18n="heroEyebrowNote">8 字母真·剑玉圈 MBTI</span>
               </div>
 
@@ -101,17 +101,17 @@
               </h1>
 
               <p class="hero-lead" data-i18n-html="heroLeadHTML">
-                通过 <strong>E/I（团练/独修）· T/F（技术/风格）· G/C（进击/松弛）· P/B（好剑/不挑）</strong> 四维精准定型，再匹配最戳你的有梗剑玉 IP！
+                通过 <strong>E/I（团练/独修）· T/F（技术/风格）· G/C（进击/松弛）· P/B（好剑/不挑）</strong> 四维精准定型，并为你匹配 1–2 位专属剑玉角色！
               </p>
 
               <div class="hero-facts">
                 <div class="fact-chip">
                   <span class="fact-num">18/36</span>
-                  <span class="fact-text" data-i18n="fact1Text">双模式 7 档程度量表</span>
+                  <span class="fact-text" data-i18n="fact1Text">动态 44 题库 · 7 档量表</span>
                 </div>
                 <div class="fact-chip">
                   <span class="fact-num" data-i18n="fact2Num">8字母</span>
-                  <span class="fact-text" data-i18n="fact2Text">8 字母精准定型 + 梗 IP</span>
+                  <span class="fact-text" data-i18n="fact2Text">16 型字母 + 23 位角色</span>
                 </div>
                 <div class="fact-chip">
                   <span class="fact-num">9:16</span>
@@ -120,9 +120,9 @@
               </div>
 
               <div class="hero-disclaimer">
-                <span class="disclaimer-tag" data-i18n="disclaimerTag">3.0 革新</span>
+                <span class="disclaimer-tag" data-i18n="disclaimerTag">动态量表</span>
                 <p data-i18n="disclaimerText">
-                  告别硬选与手残刻板印象：精准四字母诊断 + 动态匹配 1–2 个高梗剑玉 IP。
+                  自动追问临界维度：精准四字母人格定型 + 23 位剑玉角色动态匹配。
                 </p>
               </div>
 
@@ -295,9 +295,14 @@
 
               <!-- Verdict Copy -->
               <div class="result-info-col">
-                <p class="result-kicker" data-i18n="resultKicker">你的 4 字母剑玉人格是</p>
-                <h1 class="result-name" id="result-name"></h1>
-                <p class="result-english" id="result-english"></p>
+                <p class="result-kicker" data-i18n="resultKicker">你的 4 字母剑玉坐标</p>
+                <div class="result-code-hero-row">
+                  <span class="result-big-code" id="result-big-code">ITGP</span>
+                  <div class="result-title-stack">
+                    <h1 class="result-name" id="result-name"></h1>
+                    <p class="result-english" id="result-english"></p>
+                  </div>
+                </div>
 
                 <!-- 4-Letter Live Decoder Strip -->
                 <div class="result-letter-bar" id="result-letter-bar"></div>
@@ -343,14 +348,14 @@
             </div>
           </article>
 
-          <!-- Viral Layer 2: "在剑玉圈，你可能是…" Dynamic 2-IP Match Showcase -->
+          <!-- Layer 2: "在剑玉圈，你可能是…" Dynamic 2-Character Match Showcase -->
           <section class="meme-ip-section" id="result-meme-ip-section">
             <div class="meme-ip-head">
               <div>
-                <p class="eyebrow" data-i18n="memeIpEyebrow">KENDAMA MEME IP MATCH</p>
+                <p class="eyebrow" data-i18n="memeIpEyebrow">KENDAMA CHARACTER MATCH</p>
                 <h2 data-i18n="memeIpHeading">在剑玉圈，你可能是…</h2>
                 <p class="meme-ip-sub" data-i18n="memeIpSub">
-                  根据你的四维精确百分比，动态为你匹配 2 个最有梗的剑玉圈 IP 化身 · 点选可切换海报主角
+                  根据你的四维坐标与答题习惯，为你匹配 2 位剑玉角色 · 点选可切换海报主角
                 </p>
               </div>
             </div>
@@ -442,11 +447,11 @@
           </div>
 
           <div class="gallery-mode-tabs" id="gallery-mode-tabs" role="tablist" aria-label="图鉴分类切换">
-            <button class="gallery-tab-btn active" data-gallery-tab="types" role="tab" aria-selected="true" data-i18n="galleryTabTypes" type="button">
-              16 型四字母人格
+            <button class="gallery-tab-btn active" data-gallery-tab="ips" role="tab" aria-selected="true" data-i18n="galleryTabIps" type="button">
+              23 位剑玉角色
             </button>
-            <button class="gallery-tab-btn" data-gallery-tab="ips" role="tab" aria-selected="false" data-i18n="galleryTabIps" type="button">
-              23 个高梗剑玉 IP
+            <button class="gallery-tab-btn" data-gallery-tab="types" role="tab" aria-selected="false" data-i18n="galleryTabTypes" type="button">
+              16 型四字母人格
             </button>
           </div>
 

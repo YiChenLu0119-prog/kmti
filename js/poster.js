@@ -222,12 +222,14 @@ export async function generatePosterDataUrl({
   ctx.restore();
   ctx.textAlign = "left";
 
-  // Code Pill overlapping bottom-center of portrait
-  const pillW = 240;
-  const pillH = 60;
+  // Featured Meme IP Pill overlapping bottom-center of portrait
+  const ipPillLabel = activeIp ? `${activeIp.code} · ${activeIp.name}` : p.code;
+  ctx.font = `800 ${isEn ? 26 : 28}px ${sansFont}`;
+  const pillW = Math.min(460, Math.max(240, Math.ceil(ctx.measureText(ipPillLabel).width) + 56));
+  const pillH = 58;
   const pillX = (W - pillW) / 2;
-  const pillY = artY + artSize - 30;
-  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 30);
+  const pillY = artY + artSize - 29;
+  drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 29);
   ctx.fillStyle = "#1D1A16";
   ctx.fill();
   ctx.lineWidth = 4;
@@ -235,19 +237,19 @@ export async function generatePosterDataUrl({
   ctx.stroke();
 
   ctx.fillStyle = "#FCF8EE";
-  ctx.font = `800 34px ${sansFont}`;
   ctx.textAlign = "center";
-  ctx.fillText(p.code, W / 2, pillY + pillH / 2 + 2);
+  ctx.fillText(ipPillLabel, W / 2, pillY + pillH / 2 + 2, pillW - 36);
 
-  // Big Name & Subtitle (auto-scales gracefully for long English titles)
+  // Big 4-Letter Code + Archetype Headline (auto-scales gracefully)
+  const headline = `${p.code} · ${p.name}`;
   ctx.fillStyle = "#1D1A16";
-  let titleSize = isEn ? 58 : 70;
+  let titleSize = isEn ? 52 : 66;
   ctx.font = `900 ${titleSize}px ${serifFont}`;
-  while (titleSize > 42 && ctx.measureText(p.name).width > W - 180) {
+  while (titleSize > 38 && ctx.measureText(headline).width > W - 180) {
     titleSize -= 4;
     ctx.font = `900 ${titleSize}px ${serifFont}`;
   }
-  ctx.fillText(p.name, W / 2, 836);
+  ctx.fillText(headline, W / 2, 836);
 
   ctx.fillStyle = faction.accent;
   ctx.font = `700 ${isEn ? 21 : 23}px ${sansFont}`;
