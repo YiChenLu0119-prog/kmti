@@ -1,10 +1,10 @@
-/* KMTI 3.0 剑玉型人格测试 — 44 题动态自适应 8 字母量表（轻量 18 题动态聚焦 / 完整 36 题动态抽取） */
+/* KMTI 剑玉型人格测试 — 40 题纯场景动态自适应 8 字母量表（轻量 18 题动态聚焦 / 完整 36 题动态抽取） */
 
 export const LIKERT_VALUES = [3, 2, 1, 0, -1, -2, -3];
 
 export const QUIZ_MODES = {
-  quick: { id: "quick", count: 18, seedPerAxis: 2, adaptiveSlots: 6 },
-  full: { id: "full", count: 36, seedPerAxis: 6, adaptiveSlots: 8 },
+  quick: { id: "quick", count: 18, seedPerAxis: 2, minPerAxis: 4, maxPerAxis: 6, adaptiveSlots: 10 },
+  full: { id: "full", count: 36, seedPerAxis: 6, minPerAxis: 8, maxPerAxis: 10, adaptiveSlots: 12 },
 };
 
 /**
@@ -16,19 +16,19 @@ export const MILESTONE_QUIPS = [
   { maxRatio: 0.56, text: "动态题库已启动：正在针对你的临界维度精准追问…" },
   { maxRatio: 0.76, text: "正在捕捉你的专属剑玉角色特征…" },
   { maxRatio: 0.90, text: "你的 4 字母剑玉人格和专属角色快显形了…" },
-  { maxRatio: 1.01, text: "终极四维校准！马上揭晓你的四字母人格与专属角色…" },
+  { maxRatio: 1.01, text: "最后冲刺止剑！马上揭晓你的四字母人格与专属角色…" },
 ];
 
 /**
- * KMTI 3.0 动态题库（共 44 题 = 40 道场景 Likert 题 + 4 道终极双极校准题）：
- * - 每轴严格 5 道正向 (+1) + 5 道反向 (-1) 场景题 + 1 道双极校准题，零赞同偏差
+ * KMTI 动态题库（共 40 道纯场景 Likert 题，全程隐藏四维、零末尾总结直选题）：
+ * - 每轴严格 5 道正向 (+1) + 5 道反向 (-1) 场景题，零赞同偏差
  * - axis:
  *   - "social": +1 = E (团练派 / 不团练会死)   -1 = I (独修派 / 独自练习)
  *   - "trick":  +1 = T (技术派 / 追求难度)     -1 = F (风格派 / 感觉至上)
  *   - "grind":  +1 = G (进击派 / 练习狂魔)     -1 = C (松弛派 / 佛系玩剑)
  *   - "gear":   +1 = P (品鉴派 / 一定要买好剑) -1 = B (本色派 / 不挑剑)
  * - core: true 表示优先进入初始探测池的高区分度核心题
- * - ipHints: { pos: [...] } 当用户选择同意(+2/+3)时，为对应爆梗剑玉 IP 注入亲和信号
+ * - ipHints: { pos: [...] } 当用户选择同意(+2/+3)时，为对应剑玉角色注入亲和信号
  */
 export const QUESTIONS = [
   /* ===== 核心探测池 A：强信号正极（E+ / T+ / G+ / P+）===== */
@@ -450,56 +450,6 @@ export const QUESTIONS = [
     scene: "战损勋章",
     title: "剑尖磨平、球身磕满坑洼对我来说根本不是瑕疵，反而是实战打出来的荣耀战损勋章。",
   },
-
-  /* ===== 终极四维双极直选校准（无赞同偏差：18 题与 36 题模式均压轴出场）===== */
-  {
-    id: 41,
-    axis: "social",
-    polarity: 1,
-    weight: 1.2,
-    bipolar: true,
-    scene: "社交总校准",
-    title: "总体来说，你更像「不团练会死 / 爱凑局互动」还是「独自练习 / 享受安静独修」？",
-    leftPole: "E · 团练派",
-    centerPole: "动静皆宜",
-    rightPole: "I · 独修派",
-  },
-  {
-    id: 42,
-    axis: "trick",
-    polarity: 1,
-    weight: 1.2,
-    bipolar: true,
-    scene: "做招总校准",
-    title: "总体来说，你做招时更偏「追求高阶硬核难度（Tech）」还是「感觉、流畅与风格至上（Flow）」？",
-    leftPole: "T · 追求难度",
-    centerPole: "难度风格兼修",
-    rightPole: "F · 感觉至上",
-  },
-  {
-    id: 43,
-    axis: "grind",
-    polarity: 1,
-    weight: 1.2,
-    bipolar: true,
-    scene: "练法总校准",
-    title: "总体来说，你日常玩剑玉更像「死磕进阶的练习狂魔」还是「开心解压的佛系松弛派」？",
-    leftPole: "G · 练习狂魔",
-    centerPole: "看心情切换",
-    rightPole: "C · 佛系松弛",
-  },
-  {
-    id: 44,
-    axis: "gear",
-    polarity: 1,
-    weight: 1.2,
-    bipolar: true,
-    scene: "装备总校准",
-    title: "总体来说，你更像「一定要买好剑、讲究漆面配置」还是「不挑剑、给把木头就能打」？",
-    leftPole: "P · 一定要好剑",
-    centerPole: "适度讲究",
-    rightPole: "B · 不挑剑",
-  },
 ];
 
 const AXES_ORDER = ["social", "trick", "grind", "gear"];
@@ -514,9 +464,9 @@ function shuffleCopy(arr, rng = Math.random) {
 }
 
 /**
- * 构建动态自适应初始种子题序列：
- * - Quick (18题): 每轴先抽取 1正+1反 共 8 题种子（后续 6 题按用户实时不确定度动态追问 + 4 题终极双极校准 = 18 题）
- * - Full  (36题): 每轴先抽取 3正+3反 共 24 题种子（后续 8 题按实时临界度与平衡度动态补齐 + 4 题终极双极校准 = 36 题）
+ * 构建动态自适应初始种子题序列（全程纯场景题，四维隐藏）：
+ * - Quick (18题): 每轴先抽取 1正+1反 共 8 题种子 + 10 题按不确定度实时动态追问（每轴保底 4 题、临界轴最多 6 题）
+ * - Full  (36题): 每轴先抽取 3正+3反 共 24 题种子 + 12 题按实时临界度与平衡度动态补齐（每轴保底 8 题、临界轴最多 10 题）
  */
 export function buildInitialSeedIds(mode = "full", list = QUESTIONS, rng = Math.random) {
   const cfg = QUIZ_MODES[mode] || QUIZ_MODES.full;
@@ -524,8 +474,8 @@ export function buildInitialSeedIds(mode = "full", list = QUESTIONS, rng = Math.
   const perAxisPicks = {};
 
   for (const axis of AXES_ORDER) {
-    const posPool = list.filter((q) => !q.bipolar && q.axis === axis && q.polarity === 1);
-    const negPool = list.filter((q) => !q.bipolar && q.axis === axis && q.polarity === -1);
+    const posPool = list.filter((q) => q.axis === axis && q.polarity === 1);
+    const negPool = list.filter((q) => q.axis === axis && q.polarity === -1);
     const pickBalanced = (pool, n) => {
       const core = shuffleCopy(pool.filter((q) => q.core), rng);
       const extra = shuffleCopy(pool.filter((q) => !q.core), rng);
@@ -542,10 +492,14 @@ export function buildInitialSeedIds(mode = "full", list = QUESTIONS, rng = Math.
     perAxisPicks[axis] = interleaved;
   }
 
-  // Round-robin across the 4 axes so consecutive questions never feel repetitive
+  // Round-robin across the 4 axes, shifting each round so consecutive questions never repeat an axis
   const seedIds = [];
   for (let round = 0; round < pairsPerAxis * 2; round++) {
-    const roundAxes = round % 2 === 0 ? AXES_ORDER : [...AXES_ORDER].reverse();
+    const offset = (round * 1) % AXES_ORDER.length;
+    const roundAxes = AXES_ORDER.map((_, idx) => AXES_ORDER[(idx + offset) % AXES_ORDER.length]);
+    if (seedIds.length > 0 && roundAxes[0] === AXES_ORDER[(offset + AXES_ORDER.length - 1) % AXES_ORDER.length]) {
+      roundAxes.push(roundAxes.shift());
+    }
     for (const axis of roundAxes) {
       const id = perAxisPicks[axis][round];
       if (id != null) seedIds.push(id);
@@ -555,9 +509,9 @@ export function buildInitialSeedIds(mode = "full", list = QUESTIONS, rng = Math.
 }
 
 /**
- * 动态自适应选题核心（每次进入自适应槽位时实时调用）：
+ * 动态自适应选题核心（每次进入自适应槽位时实时调用，直至最后一题均为纯生活场景题）：
  * 依据当前所有已答题目的四维得分，优先挑出最接近 50/50（最模糊/最具区分价值）的维度，
- * 并自动选择反向极性题目来维持极性平衡、消除赞同偏差。
+ * 同时通过 minPerAxis 保底与反向极性平衡确保四个维度都被充分且均衡地测量。
  */
 export function pickNextAdaptiveQuestionId(
   mode,
@@ -568,13 +522,8 @@ export function pickNextAdaptiveQuestionId(
 ) {
   const cfg = QUIZ_MODES[mode] || QUIZ_MODES.full;
   const usedSet = new Set(usedIds);
-  const nonBipolarTarget = cfg.count - 4;
-
-  // Once non-bipolar quota is filled, return the next remaining bipolar calibration anchor
-  if (usedIds.length >= nonBipolarTarget) {
-    const nextBipolar = list.find((q) => q.bipolar && !usedSet.has(q.id));
-    return nextBipolar ? nextBipolar.id : null;
-  }
+  const remainingSlots = cfg.count - usedIds.length;
+  if (remainingSlots <= 0) return null;
 
   const byId = new Map(list.map((q) => [q.id, q]));
   const stats = {};
@@ -584,7 +533,7 @@ export function pickNextAdaptiveQuestionId(
 
   for (const qid of usedIds) {
     const q = byId.get(qid);
-    if (!q || q.bipolar) continue;
+    if (!q) continue;
     const st = stats[q.axis];
     st.count += 1;
     st.polSum += q.polarity;
@@ -596,21 +545,30 @@ export function pickNextAdaptiveQuestionId(
     }
   }
 
-  // Cap per-axis non-bipolar count so every dimension stays well-measured
-  const maxPerAxis = mode === "quick" ? 5 : 9;
+  const minPerAxis = cfg.minPerAxis ?? (mode === "quick" ? 4 : 8);
+  const maxPerAxis = cfg.maxPerAxis ?? (mode === "quick" ? 6 : 10);
+  const totalDeficit = AXES_ORDER.reduce(
+    (sum, axis) => sum + Math.max(0, minPerAxis - stats[axis].count),
+    0
+  );
+  const mustFillMin = totalDeficit >= remainingSlots;
+
   const lastQ = usedIds.length ? byId.get(usedIds[usedIds.length - 1]) : null;
   const lastAxis = lastQ?.axis;
 
   const candidates = AXES_ORDER.map((axis) => {
-    const remaining = list.filter((q) => !q.bipolar && q.axis === axis && !usedSet.has(q.id));
+    const remaining = list.filter((q) => q.axis === axis && !usedSet.has(q.id));
     if (!remaining.length) return null;
     const st = stats[axis];
+    if (mustFillMin && st.count >= minPerAxis) return null;
+    if (st.count >= maxPerAxis) return null;
+
     const certainty = st.maxAbs > 0 ? Math.abs(st.raw) / st.maxAbs : 0; // 0 = 50/50 ambiguous, 1 = extreme
-    const underSampledBoost = (maxPerAxis - st.count) * 0.16;
-    const overCapPenalty = st.count >= maxPerAxis ? -10 : 0;
-    const repeatAxisPenalty = axis === lastAxis ? -1.15 : 0;
-    // Higher priority = more ambiguous (1 - certainty) + balanced coverage
-    const priority = (1 - certainty) * 1.45 + underSampledBoost + overCapPenalty + repeatAxisPenalty;
+    const needsMinBoost = st.count < minPerAxis ? 0.35 : 0;
+    const underSampledBoost = (maxPerAxis - st.count) * 0.1;
+    const repeatAxisPenalty = axis === lastAxis ? -2.5 : 0;
+    // Higher priority = more ambiguous (1 - certainty) + balanced coverage + non-repeating axis
+    const priority = (1 - certainty) * 1.65 + needsMinBoost + underSampledBoost + repeatAxisPenalty;
     return { axis, remaining, st, priority };
   })
     .filter(Boolean)
@@ -629,7 +587,7 @@ export function pickNextAdaptiveQuestionId(
     : best.remaining;
   if (!pool.length) pool = best.remaining;
 
-  // Prefer high-flavor IP-hint questions that haven't been seen yet
+  // Prefer high-flavor character-hint scenarios that haven't been seen yet
   const flavored = shuffleCopy(
     pool.filter((q) => q.ipHints && q.ipHints.pos && q.ipHints.pos.length > 0),
     rng
@@ -642,8 +600,8 @@ export function pickNextAdaptiveQuestionId(
   return ordered[0]?.id ?? null;
 }
 
-export function getBipolarIds(list = QUESTIONS) {
-  return list.filter((q) => q.bipolar).map((q) => q.id);
+export function getBipolarIds() {
+  return [];
 }
 
 // Legacy helper retained for deterministic audit checks (returns default balanced subset of length 18 or 36)

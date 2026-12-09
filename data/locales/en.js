@@ -380,7 +380,7 @@ export const MILESTONE_QUIPS_EN = [
   { maxRatio: 0.56, text: "Adaptive engine active: sharpening your closest axes…" },
   { maxRatio: 0.76, text: "Matching your signature kendama characters…" },
   { maxRatio: 0.90, text: "Your 4-letter KMTI type & characters are locking in…" },
-  { maxRatio: 1.01, text: "Final 4-axis calibration! Unveiling your type & cast…" },
+  { maxRatio: 1.01, text: "Final spike incoming! Unveiling your 4-letter type & characters…" },
 ];
 
 export const QUESTIONS_EN = [
@@ -424,8 +424,4 @@ export const QUESTIONS_EN = [
   { scene: "Custom Modding", title: "Rather than drilling strict comp lists, I love swapping neon strings, ceramic bearings, and Franken-mixing ken/tama setups." },
   { scene: "Cold-Hands Magic", title: "I never grind past midnight — I rely on chill luck, and casually landing a random first-try banger makes my whole week." },
   { scene: "Battle Scars", title: "A blunted spike and cratered tama don't bother me at all — those dents are hard-earned badges of honor." },
-  { scene: "Social Calibration", title: "Overall, are you closer to 'Can't Live Without Jams' or 'Quiet Solo Practice'?", leftPole: "E · Jam Crew", centerPole: "Balanced", rightPole: "I · Solo Flow" },
-  { scene: "Trick Calibration", title: "Overall, do you lean more toward 'Chasing Hard Tech' or 'Pure Feel & Smooth Flow'?", leftPole: "T · Hard Tech", centerPole: "Tech & Flow", rightPole: "F · Pure Flow" },
-  { scene: "Drive Calibration", title: "Overall, does your everyday play feel more like 'Relentless Grinder' or 'Chill & Casual'?", leftPole: "G · Hard Grind", centerPole: "Mood-Based", rightPole: "C · Chill Play" },
-  { scene: "Gear Calibration", title: "Overall, do you lean toward 'Must Have Dialed Gear' or 'Unfussy — Any Ken Plays'?", leftPole: "P · Pro-Spec", centerPole: "In Between", rightPole: "B · Any-Ken" },
 ];

@@ -43,7 +43,7 @@ export const UI_TEXT = {
     heroTitleHTML: '剑玉<span class="title-accent">16型</span>人格测试',
     heroLeadHTML:
       "通过 <strong>E/I（团练/独修）· T/F（技术/风格）· G/C（进击/松弛）· P/B（好剑/不挑）</strong> 四维精准定型，并为你匹配 1–2 位专属剑玉角色！",
-    fact1Text: "动态 44 题库 · 7 档量表",
+    fact1Text: "动态 40 题库 · 7 档量表",
     fact2Num: "8字母",
     fact2Text: "16 型字母 + 22 位角色",
     fact3Text: "一键 9:16 鉴定海报",
@@ -56,7 +56,7 @@ export const UI_TEXT = {
     modeFullTitle: "完整精准测",
     modeFullBadge: "推荐",
     modeFullCount: "36 题",
-    modeFullSub: "约 2.5 分钟 · 44 题库精抽",
+    modeFullSub: "约 2.5 分钟 · 40 题库精抽",
     btnStartQuiz: "开始 36 题精准测试",
     btnStartQuizMode: (mode, count) =>
       mode === "quick" ? `开始 ${count} 题轻量速测` : `开始 ${count} 题精准测试`,
@@ -231,7 +231,7 @@ export const UI_TEXT = {
     heroTitleHTML: '劍玉<span class="title-accent">16型</span>人格測試',
     heroLeadHTML:
       "透過 <strong>E/I（團練/獨修）· T/F（技術/風格）· G/C（進擊/鬆弛）· P/B（好劍/不挑）</strong> 四維精準定型，並為你匹配 1–2 位專屬劍玉角色！",
-    fact1Text: "動態 44 題庫 · 7 檔量表",
+    fact1Text: "動態 40 題庫 · 7 檔量表",
     fact2Num: "8字母",
     fact2Text: "16 型字母 + 22 位角色",
     fact3Text: "一鍵 9:16 IG 限動海報",
@@ -244,7 +244,7 @@ export const UI_TEXT = {
     modeFullTitle: "完整精準測",
     modeFullBadge: "推薦",
     modeFullCount: "36 題",
-    modeFullSub: "約 2.5 分鐘 · 44 題庫精抽",
+    modeFullSub: "約 2.5 分鐘 · 40 題庫精抽",
     btnStartQuiz: "開始 36 題精準測試",
     btnStartQuizMode: (mode, count) =>
       mode === "quick" ? `開始 ${count} 題輕量速測` : `開始 ${count} 題精準測試`,
@@ -418,7 +418,7 @@ export const UI_TEXT = {
     heroTitleHTML: 'Kendama <span class="title-accent">16-Type</span> Test',
     heroLeadHTML:
       "Decoded across <strong>E/I (Jam/Solo) · T/F (Tech/Flow) · G/C (Grind/Chill) · P/B (Pro-Spec/Any-Ken)</strong> — paired with 1–2 signature kendama characters!",
-    fact1Text: "Adaptive 44-Item Bank",
+    fact1Text: "Adaptive 40-Item Bank",
     fact2Num: "8-Letter",
     fact2Text: "16 Codes + 22 Characters",
     fact3Text: "Instant 9:16 Story Poster",
@@ -431,7 +431,7 @@ export const UI_TEXT = {
     modeFullTitle: "Full Precision",
     modeFullBadge: "Best",
     modeFullCount: "36 Items",
-    modeFullSub: "~2.5 min · 44-Item Pool",
+    modeFullSub: "~2.5 min · 40-Item Pool",
     btnStartQuiz: "Start 36-Item Precision Test",
     btnStartQuizMode: (mode, count) =>
       mode === "quick" ? `Start ${count}-Item Quick Test` : `Start ${count}-Item Precision Test`,

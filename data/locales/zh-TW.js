@@ -380,7 +380,7 @@ export const MILESTONE_QUIPS_ZH_TW = [
   { maxRatio: 0.56, text: "動態題庫已啟動：正在針對你的臨界維度精準追問…" },
   { maxRatio: 0.76, text: "正在捕捉你的專屬劍玉角色特徵…" },
   { maxRatio: 0.90, text: "你的 4 字母劍玉人格和專屬角色快顯形了…" },
-  { maxRatio: 1.01, text: "終極四維校準！馬上揭曉你的四字母人格與專屬角色…" },
+  { maxRatio: 1.01, text: "最後衝刺止劍！馬上揭曉你的四字母人格與專屬角色…" },
 ];
 
 export const QUESTIONS_ZH_TW = [
@@ -424,8 +424,4 @@ export const QUESTIONS_ZH_TW = [
   { scene: "爆改混搭", title: "相比照著競賽招表死刷，我更享受自己換螢光彩線、陶瓷培林、跨品牌劍球混搭，玩出獨一份風格。" },
   { scene: "隨緣歐氣", title: "我平時絕不熬夜苦練，全靠鬆弛手氣——心血來潮隨手一甩莫名 First Try 進了，能暗爽一整晚。" },
   { scene: "戰損勳章", title: "劍尖磨平、球身磕滿坑窪對我來說根本不是瑕疵，反而是實戰打出來的榮耀戰損勳章。" },
-  { scene: "社交總校準", title: "總體來說，你更像「不團練會死 / 愛湊局互動」還是「獨自練習 / 享受安靜獨修」？", leftPole: "E · 團練派", centerPole: "動靜皆宜", rightPole: "I · 獨修派" },
-  { scene: "做招總校準", title: "總體來說，你做招時更偏「追求高階硬核難度（Tech）」還是「感覺、流暢與風格至上（Flow）」？", leftPole: "T · 追求難度", centerPole: "難度風格兼修", rightPole: "F · 感覺至上" },
-  { scene: "練法總校準", title: "總體來說，你日常玩劍玉更像「死磕進階的練習狂魔」還是「開心舒壓的佛系鬆弛派」？", leftPole: "G · 練習狂魔", centerPole: "看心情切換", rightPole: "C · 佛系鬆弛" },
-  { scene: "裝備總校準", title: "總體來說，你更像「一定要買好劍、講究漆面配置」還是「不挑劍、給把木頭就能打」？", leftPole: "P · 一定要好劍", centerPole: "適度講究", rightPole: "B · 不挑劍" },
 ];

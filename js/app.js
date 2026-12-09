@@ -694,10 +694,7 @@ function renderQuestion({ animate = true } = {}) {
     els.quizModeTag.textContent = ui.quizModeBadge(state.quizMode, total);
   }
   if (els.quizAdaptivePill) {
-    if (q.bipolar) {
-      els.quizAdaptivePill.textContent = ui.quizCalibrationBadge;
-      els.quizAdaptivePill.classList.remove("hidden");
-    } else if (idx >= seedLen) {
+    if (idx >= seedLen) {
       els.quizAdaptivePill.textContent = ui.quizAdaptiveBadge;
       els.quizAdaptivePill.classList.remove("hidden");
     } else {
