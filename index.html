@@ -26,7 +26,7 @@
       />
     </noscript>
     <link rel="stylesheet" href="./styles.css" />
-    <script defer src="https://cloud.umami.is/script.js" data-website-id="26b7b45a-2184-44df-ab99-a496ba5fa7ba"></script>
+    <script async src="https://cloud.umami.is/script.js" data-website-id="26b7b45a-2184-44df-ab99-a496ba5fa7ba"></script>
   </head>
   <body>
     <div class="paper-grid-bg" aria-hidden="true"></div>
@@ -67,7 +67,13 @@
             aria-label="切换木头敲击音效"
             title="切换剑玉木质音效"
           >
-            <span id="sound-icon">🔊</span>
+            <span class="sound-icon" id="sound-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 5L6 9H3v6h3l5 4V5z" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+            </span>
             <span class="sound-label" id="sound-label">木声开</span>
           </button>
         </div>
@@ -119,6 +125,11 @@
                 <p data-i18n="disclaimerText">
                   零科学依据，纯属啃大嘛er 精神状态自检。
                 </p>
+              </div>
+
+              <div class="hero-live-counter hidden" id="hero-live-counter" aria-live="polite">
+                <span class="live-dot" aria-hidden="true"></span>
+                <span class="live-counter-text" id="hero-live-counter-text"></span>
               </div>
 
               <div class="hero-cta-row">
@@ -406,6 +417,10 @@
     </div>
 
     <footer class="site-footer">
+      <p class="footer-counter hidden" id="footer-live-counter" aria-live="polite">
+        <span class="live-dot small" aria-hidden="true"></span>
+        <span id="footer-live-counter-text"></span>
+      </p>
       <p data-i18n-html="footerHTML"><strong>KMTI · 剑玉型人格测试</strong> ｜ 16 型原创剑玉人格企划（4紫 · 4蓝 · 4黄 · 4绿）｜ 零科学依据，纯属啃大嘛er 娱乐</p>
     </footer>
 

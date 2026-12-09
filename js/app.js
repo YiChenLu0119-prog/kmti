@@ -15,6 +15,12 @@ const STORAGE_UNLOCKED = "kmti_unlocked_v1";
 const AXIS_IDS = ["style", "grind", "social", "gear"];
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
+const UMAMI_COUNTER_CONFIG = {
+  apiBase: "https://cloud.umami.is/analytics/us/api",
+  shareSlug: "", // populated with Umami Cloud Share URL slug
+  launchTimestamp: Date.UTC(2026, 11, 1), // 2026-12-01 UTC
+};
+
 function trackEvent(eventName, payload = {}) {
   try {
     if (typeof window !== "undefined" && window.umami && typeof window.umami.track === "function") {
@@ -36,6 +42,7 @@ const state = {
   galleryArtMode: "avatar", // avatar | scene
   posterArtMode: "avatar", // avatar | scene
   unlocked: loadUnlocked(),
+  testerCount: null,
   advancing: false,
 };
 
@@ -73,6 +80,8 @@ const els = {
   // Home
   btnStartQuiz: document.getElementById("btn-start-quiz"),
   btnOpenGallery: document.getElementById("btn-open-gallery"),
+  heroLiveCounter: document.getElementById("hero-live-counter"),
+  heroLiveCounterText: document.getElementById("hero-live-counter-text"),
   heroBannerImg: document.getElementById("hero-banner-img"),
   heroFloatingTags: document.getElementById("hero-floating-tags"),
   heroMarquee: document.getElementById("hero-marquee"),
@@ -141,6 +150,8 @@ const els = {
   posterPreviewImg: document.getElementById("poster-preview-img"),
   btnDownloadPoster: document.getElementById("btn-download-poster"),
   btnPosterCopyText: document.getElementById("btn-poster-copy-text"),
+  footerLiveCounter: document.getElementById("footer-live-counter"),
+  footerLiveCounterText: document.getElementById("footer-live-counter-text"),
   toast: document.getElementById("toast"),
 };
 
@@ -170,6 +181,90 @@ function updateUnlockCounters() {
   const total = PERSONALITY_ORDER.length;
   els.navUnlockCount.textContent = `${count}/${total}`;
   els.galleryUnlockText.textContent = `${count} / ${total}`;
+}
+
+/* ==================== LIVE GLOBAL KENDAMAER COUNTER ==================== */
+function formatTesterCount(n) {
+  try {
+    const locale = state.lang === "en" ? "en-US" : state.lang;
+    return new Intl.NumberFormat(locale).format(n);
+  } catch (_) {
+    return String(n);
+  }
+}
+
+function renderLiveTesterCounters() {
+  const { ui } = B();
+  const count = state.testerCount;
+  const valid = typeof count === "number" && Number.isFinite(count) && count >= 0;
+
+  if (els.heroLiveCounter && els.heroLiveCounterText) {
+    if (valid) {
+      const formatted = formatTesterCount(count);
+      els.heroLiveCounterText.innerHTML = ui.liveCounterHTML(formatted);
+      els.heroLiveCounter.classList.remove("hidden");
+    } else {
+      els.heroLiveCounter.classList.add("hidden");
+    }
+  }
+
+  if (els.footerLiveCounter && els.footerLiveCounterText) {
+    if (valid) {
+      const formatted = formatTesterCount(count);
+      els.footerLiveCounterText.innerHTML = ui.footerCounterHTML(formatted);
+      els.footerLiveCounter.classList.remove("hidden");
+    } else {
+      els.footerLiveCounter.classList.add("hidden");
+    }
+  }
+}
+
+async function fetchGlobalTesterCount() {
+  const { apiBase, shareSlug, launchTimestamp } = UMAMI_COUNTER_CONFIG;
+  if (!shareSlug) return null;
+
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 8000) : null;
+  try {
+    const shareRes = await fetch(`${apiBase}/share/${encodeURIComponent(shareSlug)}`, {
+      headers: { Accept: "application/json" },
+      signal: controller?.signal,
+    });
+    if (!shareRes.ok) return null;
+    const shareData = await shareRes.json();
+    const { websiteId, token } = shareData || {};
+    if (!websiteId || !token) return null;
+
+    const endAt = Date.now();
+    const metricsUrl =
+      `${apiBase}/websites/${encodeURIComponent(websiteId)}/metrics` +
+      `?type=event&startAt=${launchTimestamp}&endAt=${endAt}`;
+    const metricsRes = await fetch(metricsUrl, {
+      headers: {
+        Accept: "application/json",
+        "x-umami-share-token": token,
+        "x-umami-share-context": "1",
+      },
+      signal: controller?.signal,
+    });
+    if (!metricsRes.ok) return null;
+    const raw = await metricsRes.json();
+    const rows = Array.isArray(raw) ? raw : raw?.data;
+    if (!Array.isArray(rows)) return null;
+    const hit = rows.find(
+      (item) => item && (item.x === "quiz_complete" || item.name === "quiz_complete")
+    );
+    const remoteCount = hit ? Number(hit.y ?? hit.value ?? hit.count) : 0;
+    if (!Number.isSafeInteger(remoteCount) || remoteCount < 0) return null;
+
+    state.testerCount = remoteCount;
+    renderLiveTesterCounters();
+    return remoteCount;
+  } catch (_) {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
 }
 
 function buildUrl(hashStr = window.location.hash) {
@@ -281,6 +376,7 @@ function setLanguage(nextLang, { syncUrl = true, playSound = false } = {}) {
 
   applyStaticTranslations();
   syncSoundUI();
+  renderLiveTesterCounters();
   renderHome();
   renderGallery();
 
@@ -425,6 +521,12 @@ function renderQuestion({ animate = true } = {}) {
   els.quizQuip.textContent = quip.text;
 
   if (animate) {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    if (window.scrollY > 12) {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
     els.questionCard.style.animation = "none";
     void els.questionCard.offsetWidth;
     els.questionCard.style.animation = "";
@@ -532,6 +634,9 @@ function finishQuiz() {
       matchPct: result.matchPct,
       lang: state.lang,
     });
+  }
+  if (UMAMI_COUNTER_CONFIG.shareSlug) {
+    setTimeout(fetchGlobalTesterCount, 6000);
   }
 
   switchView("revealing", { updateHash: false });
@@ -702,6 +807,7 @@ function showResult(resultObj, { updateHash = true, scrollTop = true } = {}) {
   els.resultMatch.textContent = resultObj.isSharedPreview
     ? ui.resultSharedPreview
     : ui.resultMatchLabel(resultObj.matchPct);
+  renderLiveTesterCounters();
 
   els.resultName.textContent = p.name;
   els.resultEnglish.textContent = p.english;
@@ -929,10 +1035,25 @@ function closePosterModal() {
 }
 
 /* ==================== SOUND UI ==================== */
+const SOUND_SVG_ON = `
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 5L6 9H3v6h3l5 4V5z" />
+    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+  </svg>
+`;
+const SOUND_SVG_OFF = `
+  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M11 5L6 9H3v6h3l5 4V5z" />
+    <line x1="22" y1="9" x2="16" y2="15" />
+    <line x1="16" y1="9" x2="22" y2="15" />
+  </svg>
+`;
+
 function syncSoundUI() {
   const { ui } = B();
   const on = soundFX.enabled;
-  els.soundIcon.textContent = on ? "🔊" : "🔇";
+  els.soundIcon.innerHTML = on ? SOUND_SVG_ON : SOUND_SVG_OFF;
   els.soundLabel.textContent = on ? ui.soundOn : ui.soundOff;
   els.toggleSound.classList.toggle("muted", !on);
 }
@@ -1160,6 +1281,7 @@ function init() {
   applyStaticTranslations();
   syncSoundUI();
   updateUnlockCounters();
+  fetchGlobalTesterCount();
   renderHome();
   renderGallery();
   bindEvents();
